@@ -16,6 +16,11 @@ export const WHO_TRIGGERS: readonly RuleWhen[] = ["holds", "health_below", "near
 /** Triggers that have a fighter subject for target/avoid (alone_with: the last rival). */
 export const SUBJECT_TRIGGERS: readonly RuleWhen[] = [...WHO_TRIGGERS, "alone_with"];
 
+export function enabledTriggers(ruleset: Ruleset): readonly RuleWhen[] {
+  return ruleset.arena.flood.themes.some(t => ruleset.arena.enabledThemes.includes(t))
+    ? RULE_WHEN : RULE_WHEN.filter(t => t !== "flood_rising");
+}
+
 /** Value ranges by trigger. */
 export const RULE_VALUE: Partial<Record<RuleWhen, [number, number]>> = { my_health_below: [10, 90], health_below: [10, 90], on_streak: [1, 3], my_ammo_below: [10, 90] };
 
@@ -27,7 +32,7 @@ export function availableRule(rule: Pick<Rule, "item" | "doItem">, ruleset: Rule
 /** Problem with a stored rule (null = fine). `me` is the rule owner's seat. */
 export function checkRule(r: Rule, me: number, ruleset: Ruleset = CLASSIC): string | null {
   if (!r || typeof r !== "object") return "not a rule";
-  if (!(RULE_WHEN as readonly string[]).includes(r.when)) return `unknown trigger ${JSON.stringify(r.when)}`;
+  if (!enabledTriggers(ruleset).includes(r.when)) return `unknown trigger ${JSON.stringify(r.when)}`;
   if (!(RULE_DO as readonly string[]).includes(r.do)) return `unknown action ${JSON.stringify(r.do)}`;
   if (WHO_TRIGGERS.includes(r.when)) {
     if (r.who === undefined) return `"${r.when}" needs "who"`;
@@ -68,6 +73,7 @@ export function autoLabel(r: Omit<Rule, "label">, names: string[]): string {
     health_below: `${who} below ${r.value}%`,
     near_ledge: `${who} at a ledge`,
     near_tank: `${who} by a liquid tank`,
+    flood_rising: "the tide has come in",
     near_pad: `${who} by a teleport pad`,
     near_barrel: `${who} by a barrel`,
     on_streak: `${who} on a streak`,

@@ -13,7 +13,7 @@
  * takes the match. Winner takes all.
  */
 import { Fight, type FightRecord, type FightResult, type PlanUpdate, type RuleFiring } from "./fight";
-import { CLASSIC, resolveRuleset, type Ruleset } from "./ruleset";
+import { CLASSIC, recordedRuleset, resolveRuleset, type Ruleset } from "./ruleset";
 import { generateLevel, type LevelDef } from "./levelgen";
 import { initialMorale, updateMorale, type Morale, type RoundFacts } from "./morale";
 import { Rng } from "./rng";
@@ -202,7 +202,7 @@ export class Match {
     readonly seed: number,
     readonly opts: MatchOptions = {},
   ) {
-    this.ruleset = resolveRuleset(opts.recorded ? opts.recorded.ruleset : opts.ruleset);
+    this.ruleset = opts.recorded ? recordedRuleset(opts.recorded.ruleset) : resolveRuleset(opts.ruleset);
     this.level = generateLevel(seed, undefined, this.ruleset);
     this.souls = (opts.recorded?.souls ?? opts.souls ?? exampleSouls()).map(soulRecord);
     if (this.souls.length !== 4) throw new Error("a match needs 4 souls");

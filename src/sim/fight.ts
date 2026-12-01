@@ -12,7 +12,7 @@
  */
 import { neutralStrategy } from "./bots";
 import { TICK_RATE } from "./constants";
-import { resolveRuleset, type Ruleset } from "./ruleset";
+import { recordedRuleset, type Ruleset } from "./ruleset";
 import { Controller } from "./controller";
 import type { LevelDef } from "./levelgen";
 import { type FighterRoundFacts, type HumiliationKind, type MoraleState, type RoundFacts } from "./morale";
@@ -353,7 +353,7 @@ export class Fight {
  * throws FightDivergedError: a different hash is never returned as if it were the record's.
  */
 export function replayFight(record: FightRecord): { finalHash: string; checkpoints: string[]; match: Fight } {
-  const m = new Fight(record.seed, record.strategies, { ruleset: resolveRuleset(record.ruleset) }, record.updates);
+  const m = new Fight(record.seed, record.strategies, { ruleset: recordedRuleset(record.ruleset) }, record.updates);
   m.playToEnd();
   if (record.finalHash && m.record.finalHash !== record.finalHash) {
     const at = record.checkpoints.findIndex((h, i) => m.record.checkpoints[i] !== h);

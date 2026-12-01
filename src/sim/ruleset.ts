@@ -1,7 +1,7 @@
 import { SUPPLY } from "./constants";
 import { CLOSE_ARMORY, RULESET_DEFAULTS } from "./ruleset-defaults";
 import { ALL_THEMES, CLOSE_SPAWNS } from "./level-config";
-import { Mat, MAT_MAX } from "./grid";
+import { CELL, Mat, MAT_MAX } from "./grid";
 import { FORCE_FIELD, isPickupWeapon, WEAPON_LIST, type ItemType, type Weapon } from "./sim-types";
 
 type Wide<T> = T extends number ? number : T extends boolean ? boolean
@@ -24,11 +24,12 @@ const lists: Readonly<Record<string, readonly (string | number)[]>> = {
   "tactics.stances.longGuns": WEAPON_LIST,
   "pickups.enabled": RULESET_DEFAULTS.pickups.enabled,
   "arena.enabledThemes": ALL_THEMES,
+  "arena.flood.themes": ALL_THEMES,
   "arena.teleport.themes": ALL_THEMES,
   "fire.materials": [Mat.Dirt, Mat.Rock, Mat.Wood, Mat.Steel, Mat.Concrete, Mat.Crumble, Mat.Brick, Mat.Sand, Mat.Mud, Mat.Ice],
   "fire.props": RULESET_DEFAULTS.fire.props,
 };
-const signed = new Set(["hpBonus", "ringOutY", "bottom", "minHeight", "groundMin", "desperateBelow", "confidentAt"]);
+const signed = new Set(["hpBonus", "startHeight", "ringOutY", "bottom", "minHeight", "groundMin", "desperateBelow", "confidentAt"]);
 const realArrays = new Set(["edgeInset", "mainPitWidth", "extraPitWidth", "groundHeight", "rooftopHeight", "groundRun", "platformLength", "platformHeights", "weightLength", "heights", "hitPoints", "density", "width"]);
 const ranges = new Set(["softDepth", "topRows", "ceilingRock", "stalactites", "pools", "width", "depth", "halfWidth", "edgeInset", "mainPitWidth", "extraPitWidth", "groundHeight", "rooftopHeight", "groundRun", "overhangCells", "platformLength", "coverStacks", "coverColumns", "coverRows", "weightLength", "widthCells", "extraPits", "towers", "platforms"]);
 const zeroAllowed = new Set(["nearSpawn", "middle", "high", "maxLooseWeapons", "groundCoverStacks", "minimumCover", "minimumProps", "minimumPlatforms", "skyDrops", "skyDropTicks", "betweenCaches", "startWeapons", "powerStart", "holdTicks", "firstTick"]);
@@ -132,6 +133,10 @@ export function validateRuleset(input: unknown): Ruleset {
   require(freeze.speedMul > 0 && freeze.speedMul < 1 && freeze.chillTicks > 0 && freeze.chillTicks <= 600, "weapons.table.freezegun", "chill must slow movement for 1 to 600 ticks");
   const tank = r.arena.props.tank;
   require(tank.cells >= 1 && tank.cells <= 64 && tank.radius > 0 && tank.radius <= 6 && tank.washSpeed > 0 && tank.washSpeed <= 12 && tank.density > 0, "arena.props.tank", "use 1–64 liquid cells, radius through 6 m, wash speed through 12 m/s and positive density");
+  const flood = r.arena.flood;
+  require(flood.intervalTicks > 0 && Number.isInteger(flood.riseRows) && flood.riseRows > 0 && flood.riseRows <= r.arena.layout.rows, "arena.flood", "use a positive interval and a rise of 1 to the grid height in rows");
+  const firstRow = Math.floor((flood.startHeight - r.arena.layout.bottom) / CELL);
+  require(!flood.themes.length || (firstRow >= 0 && firstRow + flood.riseRows <= r.arena.layout.rows), "arena.flood.startHeight", "all flood rows must fit inside the grid");
   const pad = r.arena.teleport;
   require(pad.halfWidth > 0 && pad.halfWidth <= 2 && pad.contactHeight > 0 && pad.contactHeight <= 0.5, "arena.teleport", "use a positive half width through 2 m and contact height through 0.5 m");
   require(pad.rearmTicks > 0 && pad.rearmTicks <= 600, "arena.teleport.rearmTicks", "expected 1 to 600 ticks");
@@ -236,6 +241,12 @@ export function resolveRuleset(input?: unknown): Ruleset {
   const result = validateRuleset(input);
   prepared.add(result);
   return result;
+}
+
+/** Records pin the mechanics they played with. A missing flood section predates rising water. */
+export function recordedRuleset(input?: Ruleset): Ruleset {
+  if (input === undefined || input.arena?.flood !== undefined) return resolveRuleset(input);
+  return resolveRuleset({ ...input, arena: { ...input.arena, flood: { themes: [] } } });
 }
 
 export function enabledItems(ruleset: Ruleset): ItemType[] {

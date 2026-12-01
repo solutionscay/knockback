@@ -58,8 +58,10 @@ const GOLDEN = {
   // #175 rebased on #179 (the freeze gun): every hash moves again, new values below
   // #176: The hash includes pad locations, the return lock and the rearm time. Routes and trips can change rooftop and space fights.
   // #176 rebased on #180 (freeze gun and tanks): every hash moves again, new values below
-  fight: "b173b886",
-  fightWithUpdate: "492035a2",
+  // #172: Rising water changes both Classic forest fights at seed 1001. The Close Quarters fight ends before
+  // the tide arrives, and seed 7 plays on warehouse, which has no tide.
+  fight: "504b60bc",
+  fightWithUpdate: "8859c7f1",
   closeQuarters: "f6664155",
   // house bots play their souls' builds (#80)
   match: ["d2779954", "2c3b9c77", "4b2414d4"],

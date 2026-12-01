@@ -114,3 +114,7 @@ In Classic, freeze guns arrive in drops and crates. A freeze gun sprays a short 
 Beaches have blue water tanks and construction sites have brown oil tanks. A blast ruptures any tank it touches. Water spills onto connected ground, puts out fires, and washes nearby fighters away from the tank. Oil spreads into a slick that a later flame or blast can ignite. A fighter can shoot a tank with a rocket when a rival is close enough to catch the spill.
 
 On rooftops and space stations, two glowing pads can link opposite sides of the arena. Step onto a pad to emerge at its partner with the same speed and direction. A fighter can return after two seconds and must step clear of the arrival pad first. A blocked exit or a broken floor prevents the trip. Bots can plan a shortcut through the pair and avoid routes that lead outside the zone.
+
+### Rising water
+
+On Classic beach and forest maps, the tide starts 30 seconds into a round. Every four seconds another half metre of low ground floods, up to three metres at 50 seconds. Water slows fighters, floats them and puts out fire. It can spill over an edge or drain into a pit. Fighters can swim or take higher ground while the zone closes. The plan trigger `flood_rising` becomes active at the first rise and lasts for the round. It takes no fighter or threshold.

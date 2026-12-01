@@ -155,3 +155,9 @@ Classic asks for one water tank on a beach and one oil tank on a construction si
 `arena.teleport.themes` selects maps that can have one linked pair. Classic uses rooftop and space. An empty list disables pads. Each side needs a different dry, stable surface with clear space for the fighter. The generator looks in from both ends by `insetShare` of the map width (0.28, strictly between 0 and 0.5). It leaves `clearMargin` (1.5 m, at least the pad half-width and at most 4 m) around a pad and `spawnGap` (3 m, 0–10) at a spawn.
 
 A grounded fighter must step within `halfWidth` (0.65 m, positive through 2 m) and `contactHeight` (0.18 m vertically, positive through 0.5 m). A blocked exit waits until it clears. The pad preserves velocity and rearms when the fighter clears the plate horizontally and its cooldown expires (`rearmTicks` 120, whole ticks from 1 to 600). The route has `routeCost` 2 walking meters. The plan condition `near_pad` uses `ruleReach` 3 m. Both distances must be positive.
+
+### Rising flood (#172)
+
+`arena.flood.themes` selects the maps. Classic uses beach and forest. An empty list disables the flood. At `firstTick` (1800, or 30 seconds), water fills exposed low ground up to the top of the row containing `startHeight` (0 m). Each `intervalTicks` (240, or 4 seconds), the tide advances one 0.5 m row. `riseRows` (6) includes the first row. Classic reaches 3 m at 50 seconds. After the last rise, the water continues to flow and drain.
+
+Timing and row counts are whole numbers. The start tick can be zero. The interval and row count must be positive, and all active flood rows must fit inside the grid. `wetGoalCost` (12, nonnegative) is the extra navigation cost of a combat position in floodwater. The zone keeps its own schedule.

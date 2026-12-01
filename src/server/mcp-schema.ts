@@ -10,8 +10,8 @@ import { MAX_LINE, MAX_WHY } from "../ai/parse";
 import { buildExamples, buildsHelp, enabledRuleExamples, stanceChoices, weaponHelp } from "../ai/prompt";
 import { BUILD_MAX, BUILD_MIN, buildsOn } from "../sim/build";
 import { CLASSIC, enabledItems, type Ruleset } from "../sim/ruleset";
-import { MAX_RULE_LABEL, RULE_RETALIATE, RULE_STANCES, RULE_VALUE, WHO_TRIGGERS } from "../sim/rules";
-import { MAX_RULES, RULE_DO, RULE_WHEN } from "../sim/sim-types";
+import { enabledTriggers, MAX_RULE_LABEL, RULE_RETALIATE, RULE_STANCES, RULE_VALUE, WHO_TRIGGERS } from "../sim/rules";
+import { MAX_RULES, RULE_DO } from "../sim/sim-types";
 import { TARGET_CHOICES } from "./remote";
 
 /** a wait_for_* call returns within this long; the agent calls again */
@@ -27,7 +27,7 @@ function buildRuleSchema(ruleset: Ruleset) {
   const pickups = [...enabledItems(ruleset), "fist"];
   return z
     .object({
-      when: z.enum(RULE_WHEN as unknown as [string, ...string[]]).describe("the trigger the game checks during the round"),
+      when: z.enum(enabledTriggers(ruleset) as unknown as [string, ...string[]]).describe("the trigger the game checks during the round"),
       who: z.string().max(24).optional().describe(`whom the trigger is about (for ${WHO_TRIGGERS.join(", ")}): anyone | enemy | target | a rival's name`),
       value: z.number().optional().describe(`a threshold for: ${valueRanges}`),
       item: z.enum(pickups as [string, ...string[]]).optional().describe("for when=holds/item_near: the trigger's item; otherwise the action's item (seek, use; swap: a weapon or fist; drop: a weapon, or none for whatever you carry)"),
@@ -84,7 +84,7 @@ function planHelp(ruleset: Ruleset) {
     `- weapons: 1-3 different pickups, best first: ${weaponsList(ruleset)}.`,
     `- target: a rival's name, or ${TARGET_CHOICES.join(" | ")}. Never yourself.`,
     `- stance: ${stanceChoices()}. retaliate (optional): ${RULE_RETALIATE.join(" | ")}.`,
-    `- rules (optional, at most ${MAX_RULES}, first wins): {when, who?, value?, item?, do, do_item?, stance?, retaliate?, label?}. when: ${RULE_WHEN.join(", ")}. do: ${RULE_DO.join(", ")}. value ranges: ${valueRanges}. Items: ${enabledItems(ruleset).join(", ")}.`,
+    `- rules (optional, at most ${MAX_RULES}, first wins): {when, who?, value?, item?, do, do_item?, stance?, retaliate?, label?}. when: ${enabledTriggers(ruleset).join(", ")}. do: ${RULE_DO.join(", ")}. value ranges: ${valueRanges}. Items: ${enabledItems(ruleset).join(", ")}.`,
     `  Rule examples: ${examples.slice(0, 4).join(" ")}`,
     ...(buildsOn(ruleset) ? [`- build (optional): ${buildsHelp().replace(/^BUILD: /, "")}`] : []),
     `- line: what your fighter says out loud, one in-character sentence (at most ${MAX_LINE} characters). Lines must match the facts of the last round.`,
