@@ -10,13 +10,14 @@
  * If a candidate fails validation (level-validate.ts) the generator retries
  * with the next attempt number (also deterministic).
  */
+import { poolDrains, type Drain } from "./current";
 import { CELL, F_ANCHOR, F_BRIDGE, F_ONEWAY, Grid, Liquid, Mat } from "./grid";
 import { placeWalls, wallCorridor, type Wall } from "./level-walls";
 import { NavGraph, type Surface } from "./nav";
 import { Rng } from "./rng";
 
 import { type PropKind, type Theme } from "./level-config";
-import { validateLevel } from "./level-validate";
+import { poolExits, validateLevel } from "./level-validate";
 import { CLASSIC, RulesetError, themedRuleset, type Ruleset } from "./ruleset";
 import { placeTeleportPair, type TeleportPair } from "./teleport-pads";
 import { settleGrid } from "./liquid-flow";
@@ -47,6 +48,7 @@ export interface LevelDef {
   pits: { x0: number; x1: number }[];
   /** #94: liquid pools: basins dug into the ground, filled to the rim (x0..x1, rim height y, depth in cells) */
   pools?: { x0: number; x1: number; y: number; depth: number; liquid: Liquid }[];
+  drains?: Drain[];
   teleportPads?: TeleportPair;
   zoneCenter: number;
   platforms: number;
@@ -77,7 +79,15 @@ export function generateLevel(seed: number, maxAttempts?: number, baseRuleset: R
     const lv = buildCandidate(seed, attempt, ruleset);
     last = lv;
     const validation = validateLevel(lv, ruleset);
-    if (validation.ok) return lv;
+    if (validation.ok) {
+      if (ruleset.liquids.current.enabled && lv.pools?.length) {
+        const exits = poolExits(lv, ruleset);
+        const drains = poolDrains(lv.pools).filter(d => exits.some(e =>
+          e.x0 === d.x0 && e.ok[d.direction < 0 ? 1 : 0]));
+        if (drains.length) lv.drains = drains;
+      }
+      return lv;
+    }
     reasons = validation.reasons;
   }
   if (ruleset.arena.spawns.spread.enabled) {

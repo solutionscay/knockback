@@ -25,7 +25,7 @@
  * Visual only: nothing here writes to the sim.
  */
 import { Container, FillGradient, Graphics } from "pixi.js";
-import { CELL, LIQUID_NAMES, type Grid } from "../sim/grid";
+import { Liquid, CELL, LIQUID_NAMES, type Grid } from "../sim/grid";
 import type { Sim } from "../sim/sim";
 import type { SimEvent } from "../sim/sim-types";
 import type { Theme } from "../sim/themes";
@@ -131,6 +131,22 @@ export class LiquidView {
     }
     this.stepDrops(jumped ? 0 : dt);
     this.draw();
+    for (const d of sim?.level.drains ?? []) {
+      if (this.grid.liquidAt(d.x, d.y) !== Liquid.Water) continue;
+      const g = this.lines;
+      g.ellipse(d.x, -d.y, 0.33, 0.21).fill(0x182d3a).stroke({ width: 0.055, color: 0xe8b567 });
+      for (const offset of [-0.14, 0, 0.14]) g.moveTo(d.x + offset, -d.y - 0.12).lineTo(d.x + offset, -d.y + 0.12);
+      g.stroke({ width: 0.04, color: 0x87a9ae });
+      const span = d.x1 - d.x0;
+      for (let i = 0; i < span; i++) {
+        const x = d.x0 + ((i + time * 1.4) % span);
+        const cx = d.direction > 0 ? x : d.x1 - (x - d.x0);
+        const y = d.y + 0.32;
+        if (this.grid.liquidAt(cx, y) !== Liquid.Water) continue;
+        g.moveTo(cx - d.direction * 0.20, -y - 0.09).lineTo(cx, -y).lineTo(cx - d.direction * 0.20, -y + 0.09)
+          .stroke({ width: 0.045, color: 0xdbffff, alpha: 0.8 });
+      }
+    }
     this.drawn = true;
   }
 

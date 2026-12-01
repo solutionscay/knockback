@@ -181,6 +181,7 @@ export function ruleText(rule: Rule, names: string[] = []): string {
     near_ledge: `${who(true)} near a ledge`,
     near_tank: `${who(true)} near a liquid tank`,
     flood_rising: "the tide has come in",
+    in_current: `${who(true)} in a current`,
     near_pad: `${who(true)} near a teleport pad`,
     near_barrel: `${who(true)} near a barrel`,
     on_streak: `${who(true)} has ${v} KO${v === 1 ? "" : "s"}`,

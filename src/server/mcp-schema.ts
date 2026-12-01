@@ -25,10 +25,11 @@ const valueRanges = Object.entries(RULE_VALUE)
 function buildRuleSchema(ruleset: Ruleset) {
   // "fist" is no pickup, but do=swap can hold fists (#95)
   const pickups = [...enabledItems(ruleset), "fist"];
+  const triggers = enabledTriggers(ruleset);
   return z
     .object({
-      when: z.enum(enabledTriggers(ruleset) as unknown as [string, ...string[]]).describe("the trigger the game checks during the round"),
-      who: z.string().max(24).optional().describe(`whom the trigger is about (for ${WHO_TRIGGERS.join(", ")}): anyone | enemy | target | a rival's name`),
+      when: z.enum(triggers as [string, ...string[]]).describe("the trigger the game checks during the round"),
+      who: z.string().max(24).optional().describe(`whom the trigger is about (for ${WHO_TRIGGERS.filter(w => triggers.includes(w)).join(", ")}): anyone | enemy | target | a rival's name`),
       value: z.number().optional().describe(`a threshold for: ${valueRanges}`),
       item: z.enum(pickups as [string, ...string[]]).optional().describe("for when=holds/item_near: the trigger's item; otherwise the action's item (seek, use; swap: a weapon or fist; drop: a weapon, or none for whatever you carry)"),
       do: z.enum(RULE_DO as unknown as [string, ...string[]]).describe("the action while the trigger holds (drop: put your weapon down once; swap: fight with that weapon or fist, keeping the other; dig: dig toward your target through soft ground when no way leads there)"),

@@ -1,4 +1,4 @@
-import { resolveRuleset, type Ruleset } from "../sim/ruleset";
+import { recordedRuleset, resolveRuleset, type Ruleset } from "../sim/ruleset";
 /** Untrusted input (record files, the live stream) -> safe decisions and souls. Pure: no DOM, no Pixi. */
 import type { MatchRecord, SuitUpEntry } from "../sim/match";
 import type { PlanUpdate } from "../sim/fight";
@@ -193,8 +193,9 @@ export function sanitizeRuleset(raw: unknown): Ruleset | null {
 export function sanitizeRecord(rec: unknown): MatchRecord | null {
   const r = rec as MatchRecord;
   if (!r || typeof r !== "object" || !Number.isFinite(r.seed) || !Array.isArray(r.rounds)) return null;
-  const ruleset = sanitizeRuleset(r.ruleset);
-  if (!ruleset || r.rounds.length > ruleset.round.maxRounds) return null;
+  let ruleset: Ruleset;
+  try { ruleset = recordedRuleset(r.ruleset); } catch { return null; }
+  if (r.rounds.length > ruleset.round.maxRounds) return null;
   const souls = sanitizeSouls(r.souls);
   if (!souls) return null;
   const identities = sanitizeIdentities(r.identities, Number(r.seed) >>> 0);

@@ -18,6 +18,8 @@
  * JS engine. A level with none of these (every current theme) never runs any of it, and its hash is unchanged.
  */
 import RAPIER from "@dimforge/rapier2d-deterministic-compat";
+import { currentAt, fighterCurrent, type Drain } from "./current";
+import { knockOut } from "./sim-damage";
 import { DT } from "./constants";
 import { CELL, Grid, Liquid, Mat, swimmable } from "./grid";
 import { flowStep } from "./liquid-flow";
@@ -197,6 +199,17 @@ export function igniteOilNear(sim: Sim, x: number, y: number, r: number, by: num
     }
 }
 
+/** Retain incoming knockback when it already exceeds the current speed. */
+function carriedSpeed(sim: Sim, vx: number, drain: Drain) {
+  const t = sim.ruleset.liquids.current;
+  return vx + drain.direction * Math.max(0, Math.min(t.acceleration * DT, t.speed - vx * drain.direction));
+}
+
+function inIntake(sim: Sim, d: Drain, x: number, y: number) {
+  return sim.grid.liquidAt(d.x, d.y) === Liquid.Water &&
+    Math.hypot(d.x - x, d.y - y) <= sim.ruleset.liquids.current.intakeRadius;
+}
+
 /** The tick's liquid update (Sim.step, before the physics step). */
 export function updateLiquids(sim: Sim) {
   const L = sim.ruleset.liquids;
@@ -206,9 +219,10 @@ export function updateLiquids(sim: Sim) {
     if (!f.alive || f.removed) continue;
     const liquid = bodyLiquid(sim, f);
     const p = f.entity.body.translation();
+    const drain = liquid === Liquid.Water ? fighterCurrent(sim, f) : undefined;
     if (liquid !== sim.liquids.inside[f.id]) {
       if (liquid && sim.tick - sim.liquids.splashed[f.id]! >= SPLASH_REARM) {
-        sim.events.push({ type: "splash", tick: sim.tick, fighter: f.id, liquid, x: p.x, y: p.y });
+        sim.events.push({ type: "splash", ...(drain ? { current: true } : {}), tick: sim.tick, fighter: f.id, liquid, x: p.x, y: p.y });
         sim.liquids.splashed[f.id] = sim.tick;
       }
       sim.liquids.inside[f.id] = liquid;
@@ -223,7 +237,12 @@ export function updateLiquids(sim: Sim) {
       const v = f.entity.body.linvel();
       let vy = v.y + sim.ruleset.combat.gravity * W.buoyancy * DT;
       if (vy < -W.sinkSpeed) vy = -W.sinkSpeed;
-      f.entity.body.setLinvel({ x: v.x, y: vy }, true);
+      if (drain && inIntake(sim, drain, p.x, sim.feetY(f) + 0.15)) {
+        sim.events.push({ type: "drain", tick: sim.tick, fighter: f.id, x: drain.x, y: drain.y });
+        knockOut(sim, f, "ringout", drain.x, drain.y);
+        continue;
+      }
+      f.entity.body.setLinvel({ x: drain ? carriedSpeed(sim, v.x, drain) : v.x, y: vy }, true);
     } else if (liquid === Liquid.Oil) {
       if (f.burning > 0) igniteOil(sim, g.cx(p.x), g.cy(sim.feetY(f) + 0.15), f.burnBy);
     } else if (liquid === Liquid.Lava || liquid === Liquid.Acid) {
@@ -232,6 +251,21 @@ export function updateLiquids(sim: Sim) {
       // credit: whoever knocked them in, if lately (knockOut's attribution); the clock is staggered per seat
       if ((sim.tick + f.id * 11) % 15 === 0) sim.damageFighter(f, dps * 15 * DT, -1, 0, 0, cause, p.x, p.y);
       if (liquid === Liquid.Lava && f.alive) igniteFighter(sim, f, f.lastHitBy, "lava");
+    }
+  }
+  if (sim.level.drains) for (const e of sim.entities.values()) {
+    if (e.dead || e.kind !== "item") continue;
+    const p = e.body.translation();
+    const y = p.y - e.hh / 2;
+    const drain = currentAt(sim, p.x, y);
+    if (!drain) continue;
+    if (inIntake(sim, drain, p.x, y)) {
+      sim.events.push({ type: "drain", tick: sim.tick, item: e.id, x: drain.x, y: drain.y });
+      sim.entityStore.remove(e);
+    } else {
+      const v = e.body.linvel();
+      const vy = Math.max(-L.water.sinkSpeed, v.y + sim.ruleset.combat.gravity * L.water.buoyancy * DT);
+      e.body.setLinvel({ x: carriedSpeed(sim, v.x, drain), y: vy }, true);
     }
   }
   // burning oil burns what is in or just over it

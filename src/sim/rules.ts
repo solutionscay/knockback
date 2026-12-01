@@ -12,13 +12,15 @@ export const PICKUPS: readonly ItemType[] = [...WEAPON_LIST, ...POWER_LIST, FORC
 export const MAX_RULE_LABEL = 40;
 
 /** Triggers about fighters (they have a subject: the fighter that makes them true). */
-export const WHO_TRIGGERS: readonly RuleWhen[] = ["holds", "health_below", "near_ledge", "near_barrel", "near_tank", "near_pad", "on_streak", "chasing_me", "hit_me", "in_open", "has_long_gun"];
+export const WHO_TRIGGERS: readonly RuleWhen[] = ["holds", "health_below", "near_ledge", "near_barrel", "near_tank", "near_pad", "in_current", "on_streak", "chasing_me", "hit_me", "in_open", "has_long_gun"];
 /** Triggers that have a fighter subject for target/avoid (alone_with: the last rival). */
 export const SUBJECT_TRIGGERS: readonly RuleWhen[] = [...WHO_TRIGGERS, "alone_with"];
 
+/** Triggers this ruleset can fire: flood_rising needs a flood map in play, in_current needs currents. */
 export function enabledTriggers(ruleset: Ruleset): readonly RuleWhen[] {
-  return ruleset.arena.flood.themes.some(t => ruleset.arena.enabledThemes.includes(t))
-    ? RULE_WHEN : RULE_WHEN.filter(t => t !== "flood_rising");
+  const flood = ruleset.arena.flood.themes.some(t => ruleset.arena.enabledThemes.includes(t));
+  const current = ruleset.liquids.current.enabled;
+  return RULE_WHEN.filter(t => (t !== "flood_rising" || flood) && (t !== "in_current" || current));
 }
 
 /** Value ranges by trigger. */
@@ -32,6 +34,7 @@ export function availableRule(rule: Pick<Rule, "item" | "doItem">, ruleset: Rule
 /** Problem with a stored rule (null = fine). `me` is the rule owner's seat. */
 export function checkRule(r: Rule, me: number, ruleset: Ruleset = CLASSIC): string | null {
   if (!r || typeof r !== "object") return "not a rule";
+  if (r.when === "in_current" && !ruleset.liquids.current.enabled) return "water currents are disabled";
   if (!enabledTriggers(ruleset).includes(r.when)) return `unknown trigger ${JSON.stringify(r.when)}`;
   if (!(RULE_DO as readonly string[]).includes(r.do)) return `unknown action ${JSON.stringify(r.do)}`;
   if (WHO_TRIGGERS.includes(r.when)) {
@@ -74,6 +77,7 @@ export function autoLabel(r: Omit<Rule, "label">, names: string[]): string {
     near_ledge: `${who} at a ledge`,
     near_tank: `${who} by a liquid tank`,
     flood_rising: "the tide has come in",
+    in_current: `${who} in a current`,
     near_pad: `${who} by a teleport pad`,
     near_barrel: `${who} by a barrel`,
     on_streak: `${who} on a streak`,

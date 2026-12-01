@@ -208,6 +208,10 @@ export function validateRuleset(input: unknown): Ruleset {
     require(H.width[0] >= 1 && H.width[1] <= 8 && H.depth[0] >= 1 && H.depth[1] <= 6 && H.pools[1] <= 6, `${at}.hazards`, "width expected 1 to 8 meters, depth 1 to 6 cells, at most 6 pools");
   }
   const L = r.liquids;
+  const current = L.current;
+  require(current.acceleration > 0 && current.acceleration <= 16 && current.speed > 0 && current.speed <= 8,
+    "liquids.current", "positive acceleration through 16 m/s² and speed through 8 m/s");
+  require(current.intakeRadius > 0 && current.intakeRadius <= 1, "liquids.current.intakeRadius", "expected above zero and at most 1 m");
   require(L.flowTicks >= 1 && L.water.speedMul > 0 && L.water.speedMul <= 1 && L.mud.speedMul > 0 && L.mud.speedMul <= 1, "liquids", "flowTicks at least 1, speed multipliers 0 to 1");
   require(L.water.sinkSpeed > 0 && L.water.strokeSpeed > 0 && L.oil.burnTicks >= 1, "liquids", "sinkSpeed, strokeSpeed and burnTicks must be positive");
   require(L.slime.speedMul > 0 && L.slime.speedMul <= 1 && L.slime.sinkSpeed > 0 && L.slime.strokeSpeed > 0, "liquids.slime", "speedMul 0 to 1, sinkSpeed and strokeSpeed positive");
@@ -243,10 +247,21 @@ export function resolveRuleset(input?: unknown): Ruleset {
   return result;
 }
 
-/** Records pin the mechanics they played with. A missing flood section predates rising water. */
+/**
+ * Records pin the mechanics they played with. A missing flood section predates rising water (#172);
+ * a liquids section without `current` predates water currents (#173), including on beach and forest.
+ * Each rule applies on its own, so a record with only one of the two features keeps that one.
+ */
 export function recordedRuleset(input?: Ruleset): Ruleset {
-  if (input === undefined || input.arena?.flood !== undefined) return resolveRuleset(input);
-  return resolveRuleset({ ...input, arena: { ...input.arena, flood: { themes: [] } } });
+  if (input === undefined) return resolveRuleset(input);
+  const liquids: unknown = input.liquids;
+  const noFlood = input.arena?.flood === undefined;
+  const noCurrent = !!liquids && typeof liquids === "object" && !Array.isArray(liquids) && !Object.hasOwn(liquids, "current");
+  return resolveRuleset({
+    ...input,
+    ...(noFlood ? { arena: { ...input.arena, flood: { themes: [] } } } : {}),
+    ...(noCurrent ? { liquids: { ...input.liquids, current: { enabled: false } } } : {}),
+  });
 }
 
 export function enabledItems(ruleset: Ruleset): ItemType[] {
