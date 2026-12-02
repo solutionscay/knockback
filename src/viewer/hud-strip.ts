@@ -14,9 +14,10 @@ export const STRIP = {
   /** the portrait is taller than the card: it stands this far over the strip's top edge */
   portraitRise: 2.6,
   /**
-   * #210: a screen this narrow or narrower (px: a phone upright, the site's stage on a phone) gets the compact strip.
-   * A card is then under 150 px wide: the name goes above the portrait and the number, and the strip is at least
-   * `compactHeight` px tall so both rows fit. style.css has the same two numbers (`@media (max-width: 640px)`).
+   * #210: a screen this narrow or narrower (px: the site's stage on a phone), and every upright frame (a phone, a
+   * 1080x1920 video), gets the compact strip. A card is then too narrow for a name next to the portrait and the
+   * number: the name goes above them, and the strip is at least `compactHeight` px tall so both rows fit.
+   * style.css has the same rule (`@media (max-width: 640px), (max-aspect-ratio: 1/1)`).
    */
   compactWidth: 640,
   compactHeight: 46,
@@ -24,8 +25,11 @@ export const STRIP = {
   compactName: 10,
 } as const;
 
-/** True on a screen that gets the compact strip (#210). */
-export const stripCompact = (W: number): boolean => W <= STRIP.compactWidth;
+/** True on a screen that gets the compact strip (#210): a narrow one, or one taller than wide. */
+export const stripCompact = (W: number, H = 0): boolean => W <= STRIP.compactWidth || W <= H;
+
+/** The portrait box's height on a strip card (px), the same as style.css `#strip .pt`. */
+export const stripPortraitHeight = (W: number, H: number): number => (stripCompact(W, H) ? Math.max(27, 7 * hudUnit(W, H)) : 11.6 * hudUnit(W, H));
 
 /** One HUD unit in px (the same rule as style.css `--u: min(1vh, 0.9vw)`). */
 export const hudUnit = (W: number, H: number): number => Math.min(H / 100, (W * 0.9) / 100);
@@ -46,7 +50,7 @@ export interface StripLayout {
 /** Where the strip and its `n` cards sit on a W x H screen. The cards share the width evenly and never overlap. */
 export function stripLayout(W: number, H: number, n = 4): StripLayout {
   const u = hudUnit(W, H);
-  const compact = stripCompact(W);
+  const compact = stripCompact(W, H);
   const height = Math.round(compact ? Math.max(STRIP.height * u, STRIP.compactHeight) : STRIP.height * u);
   const pad = STRIP.pad * u;
   const gap = STRIP.gap * u;

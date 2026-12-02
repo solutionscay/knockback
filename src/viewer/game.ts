@@ -28,7 +28,7 @@ import { GamePlans } from "./game-plans";
 import { ensureModelBadgeCss, modelBadgeHtml } from "./model-badge";
 import { AutopilotTrack, sanitizeControl, sanitizeOne, type ControlView } from "./autopilot";
 import { sizedPortrait, warmPortraits } from "./portrait-pick";
-import { detailRows, koPlate, stripCards, stripLayout, type StripFighter } from "./hud-strip";
+import { detailRows, koPlate, stripCards, stripLayout, stripPortraitHeight, type StripFighter } from "./hud-strip";
 import { HudStripView } from "./hud-strip-view";
 import { FACTS_HOLD_S } from "./round-card";
 
@@ -566,7 +566,7 @@ export class Game {
     const fighters: StripFighter[] = sim.fighters.map((f) => ({ id: f.id, name: f.name, color: f.color, maxHp: f.maxHp, hp: d?.id === f.id ? d.hp : f.hp, alive: d ? d.id === f.id : f.alive }));
     const cards = stripCards(fighters, { wins: this.match.wins, winsToTake: r.winsToTake, maxRounds: r.maxRounds });
     // the portrait's box (style.css #strip .pt): the big parts on a screen where the small ones would look soft (#210)
-    const ptH = lay.compact ? 30 : 11.6 * lay.u;
+    const ptH = stripPortraitHeight(this.scene.W, this.scene.H);
     const labels = this.seatLabels();
     st.render(
       cards,

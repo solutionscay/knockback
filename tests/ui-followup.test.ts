@@ -6,7 +6,7 @@ import { portraitDetail, portraitImages, portraitSvg, type PortraitParts } from 
 import type { Identity } from "../src/sim/identity";
 import { joinSnippet, snippetParts } from "../src/site/data";
 import { agentSeat, whoLine, type Seat } from "../src/site/seats";
-import { compactNameScale, shortName, STRIP, stripCompact, stripLayout } from "../src/viewer/hud-strip";
+import { compactNameScale, shortName, STRIP, stripCompact, stripLayout, stripPortraitHeight } from "../src/viewer/hud-strip";
 import { cardNameEms, cardNameSize } from "../src/viewer/round-card";
 
 const look: Identity = { name: "Zapko", shape: "squircle", eyes: "tall", mark: "crown", minor: "scarf", color: 0x4f8ff7 };
@@ -53,6 +53,15 @@ test("the strip is compact on a narrow screen: taller than its HUD units, cards 
   expect(stripCompact(400)).toBe(true);
   expect(stripCompact(STRIP.compactWidth)).toBe(true);
   expect(stripCompact(STRIP.compactWidth + 1)).toBe(false);
+  // every upright frame is compact too: a 1080x1920 video's cards are as narrow, in HUD units, as a phone's
+  expect(stripCompact(1080, 1920)).toBe(true);
+  expect(stripCompact(1920, 1080)).toBe(false);
+  expect(stripLayout(1080, 1920).compact).toBe(true);
+  expect(stripLayout(1080, 1920).height).toBe(Math.round(STRIP.height * 9.72));
+  // the portrait's box: 27 px at least, 7 HUD units on a large upright frame, 11.6 units on a wide screen
+  expect(stripPortraitHeight(376, 258)).toBe(27);
+  expect(stripPortraitHeight(1080, 1920)).toBeCloseTo(68.04, 2);
+  expect(stripPortraitHeight(1920, 1080)).toBeCloseTo(125.28, 2);
   // the site's stage on a phone: 376 x 258
   const phone = stripLayout(376, 258);
   expect(phone.compact).toBe(true);
