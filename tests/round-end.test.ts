@@ -5,7 +5,7 @@ import { initPhysics, Match } from "../src/sim";
 import { roundPanels } from "../src/site/round-facts";
 import { PlanBook } from "../src/site/plans";
 import { celebrateHtml, roundEndHtml } from "../src/viewer/game-hud";
-import { pointsLine, roundEndWords, roundScore, winLine } from "../src/viewer/round-end";
+import { pointsLine, roundEndWords, roundScore, winLine, winnerFirst } from "../src/viewer/round-end";
 
 test("the round-end card's words: the round and why, who won what, and the note before a decider", () => {
   const base = { reason: "last-standing", winsToTake: 2, maxRounds: 3 };
@@ -34,6 +34,40 @@ test("the win screen's line and a scoreboard row's points line", () => {
   expect(pointsLine(2, 3, POINTS)).toBe(`2 ROUNDS +${2 * POINTS.win} · 3 KO +${3 * POINTS.ko}`);
   expect(pointsLine(1, 0, POINTS)).toBe(`1 ROUND +${POINTS.win}`);
   expect(pointsLine(0, 0, POINTS)).toBe("");
+});
+
+test("the win screen's scoreboard: the match winner first, then the session order, ties included (#216)", () => {
+  const t = new Tally();
+  // points 9, 5, 9, 2: fighters 0 and 2 tie on points, fighter 2 has more wins
+  t.points = [9, 5, 9, 2];
+  t.wins = [1, 0, 2, 0];
+  expect(t.ranking()).toEqual([2, 0, 1, 3]);
+  // the winner has fewer points than two others: first all the same, the rest keep their order
+  expect(winnerFirst(t.ranking(), 1)).toEqual([1, 2, 0, 3]);
+  expect(winnerFirst(t.ranking(), 3)).toEqual([3, 2, 0, 1]);
+  // the winner in a tie: the other fighter of the tie stays in its place among the rest
+  expect(winnerFirst(t.ranking(), 0)).toEqual([0, 2, 1, 3]);
+  // already the leader: no change
+  expect(winnerFirst(t.ranking(), 2)).toEqual([2, 0, 1, 3]);
+  // full ties on points and wins: id order behind the winner
+  t.points = [4, 4, 4, 4];
+  t.wins = [1, 1, 1, 1];
+  expect(winnerFirst(t.ranking(), 2)).toEqual([2, 0, 1, 3]);
+});
+
+test("the win screen's markup: the winner's row is rank 1 and the champ, the points unchanged (#216)", async () => {
+  const { m, win } = await play(7);
+  const t = new Tally();
+  // the winner trails the session
+  t.points = [0, 0, 0, 0].map((_, id) => (id === m.winner ? 1 : 10 + id));
+  const html = celebrateHtml(m, t, [0, 0, 0, 0], 3, [], ["", "", "", ""]);
+  const ranks = [...html.matchAll(/<div class="row( champ)?"[\s\S]*?<span class="rank">(\d)<\/span>[\s\S]*?<span class="pts">(\d+)<\/span>/g)].map((r) => [!!r[1], r[2], r[3]]);
+  expect(ranks[0]).toEqual([true, "1", "1"]);
+  expect(ranks.map((r) => r[1])).toEqual(["1", "2", "3", "4"]);
+  expect(ranks.slice(1).map((r) => r[0])).toEqual([false, false, false]);
+  // the others in points order: highest first
+  expect(ranks.slice(1).map((r) => Number(r[2]))).toEqual([...ranks.slice(1).map((r) => Number(r[2]))].sort((a, b) => b - a));
+  expect(win).toContain('class="row champ"');
 });
 
 /** A whole house-bot match, played to the end; the markup of each round-end card and of the win screen. */

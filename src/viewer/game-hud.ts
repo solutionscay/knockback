@@ -17,7 +17,7 @@ import { portraitSvg } from "../art/portrait";
 import { modelBadgeHtml } from "./model-badge";
 import { cardFacts, cardFoot, cardNameEms, cardNameScale } from "./round-card";
 import { sizedPortrait } from "./portrait-pick";
-import { pointsLine, roundEndWords, roundScore, winLine } from "./round-end";
+import { pointsLine, roundEndWords, roundScore, winLine, winnerFirst } from "./round-end";
 import type { DetailRow } from "./hud-strip";
 import type { CamMode } from "./scene-camera";
 
@@ -176,15 +176,14 @@ export function dialogueHtml(match: Match, facts: readonly DetailRow[], label: s
 /**
  * The win screen (#211): the winner's portrait at the height of the screen on a panel in its colour, as on the round
  * card; the title, sized to its room so the scoreboard never covers it; the model badge, the result and the round
- * score; and the session scoreboard: rank, name, points, points gained. Everything sits on the card's dark ground,
+ * score; and the session scoreboard: rank, name, points, points gained, with the match winner first (#216). Everything sits on the card's dark ground,
  * so the arena does not show through the words. `height`: the screen's height (CSS px), for the portrait's parts.
  */
 export function celebrateHtml(match: Match, tally: Tally, matchPoints: number[], matchesPlayed: number, autopilot: boolean[] = [], labels: (string | null)[] = [], height = 1080): string {
   const m = match;
   const w = match.identities[m.winner]!;
   const why = winLine({ wins: m.wins, winner: m.winner, rounds: m.round, maxRounds: m.ruleset.round.maxRounds, decidedBy: m.decidedBy() });
-  const rows = tally
-    .ranking()
+  const rows = winnerFirst(tally.ranking(), m.winner)
     .map((id, rank) => {
       const c = match.identities[id]!;
       const gained = matchPoints[id]!;
