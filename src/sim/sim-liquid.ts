@@ -41,6 +41,8 @@ export class LiquidState {
   on: boolean;
   /** the terrain changed since the last settle step that moved nothing */
   active = true;
+  /** Surface reached by the last incoming tide, in world metres. */
+  floodHeight: number | null = null;
   private lastVersion: number;
   private step = 0;
   /** burning oil cells: grid index -> fire */
@@ -68,6 +70,35 @@ export class LiquidState {
     const moved = flowStep(g, this.step++, (a, b) => sim.terrain.moveCell(a, b), this.seen, (i) => sim.terrain.removeCell(i % g.cols, Math.floor(i / g.cols)));
     this.lastVersion = sim.terrain.version;
     if (!moved) this.active = false;
+  }
+}
+
+/** Each tide brings the next half-metre of water onto low ground. Open pits and the void remain outlets.
+ * Scan down from the tide line so a solid roof shelters the space below it. Existing liquids keep their cells. */
+export function riseFlood(sim: Sim) {
+  const f = sim.ruleset.arena.flood;
+  const elapsed = sim.tick - f.firstTick;
+  if (elapsed < 0 || elapsed % f.intervalTicks !== 0) return;
+  const rise = elapsed / f.intervalTicks;
+  if (rise >= f.riseRows) return;
+  const g = sim.grid;
+  const row = g.cy(f.startHeight) + rise;
+  if (row < 0 || row >= g.rows) return;
+  const y = g.wy(row + 1);
+  let cells = 0;
+  for (let cx = 0; cx < g.cols; cx++) {
+    if (!g.solid(cx, 0)) continue;
+    for (let cy = row; cy >= 0 && !g.solid(cx, cy); cy--) {
+      const i = g.idx(cx, cy);
+      if (g.liq[i] !== Liquid.None) continue;
+      g.liq[i] = Liquid.Water;
+      cells++;
+    }
+  }
+  sim.liquids.floodHeight = y;
+  if (cells) {
+    sim.liquids.active = sim.liquids.on = true;
+    sim.events.push({ type: "floodRise", tick: sim.tick, cells, y });
   }
 }
 

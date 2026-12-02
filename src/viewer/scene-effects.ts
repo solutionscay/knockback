@@ -50,6 +50,9 @@ export class SceneEffects {
 
   onEvent(e: SimEvent, sim: Sim, pal: Palette, camera: SceneCamera, fighters: FighterViews, props: PropViews, projectiles: ProjectileViews) {
     switch (e.type) {
+      case "floodRise":
+        this.float("RISING WATER", sim.zone.center, e.y + 1, 0x86e6ff, 0.9);
+        break;
       case "tankBurst": {
         const water = e.tank === "waterTank";
         const color = water ? 0x64d5ff : 0x9c713d;

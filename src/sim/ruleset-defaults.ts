@@ -178,6 +178,7 @@ export const RULESET_DEFAULTS = {
   },
   arena: {
     layout: LEVEL, enabledThemes: THEMES, themes: LEVEL_THEMES, spawns: SPAWNS, walls: WALLS,
+    flood: { themes: ["beach", "forest"] as readonly Theme[], firstTick: 1800, intervalTicks: 240, startHeight: 0, riseRows: 6, wetGoalCost: 12 },
     teleport: { themes: ["rooftop", "space"] as readonly Theme[], halfWidth: 0.65, contactHeight: 0.18, rearmTicks: 120, insetShare: 0.28, clearMargin: 1.5, spawnGap: 3, routeCost: 2, ruleReach: 3 },
     propHalf: PROP_HALF, chain: C.CHAIN,
     props: { tank: { cells: 24, radius: 3, washSpeed: 5, density: 1.5 }, barrel: C.BARREL, block, crate, crush: C.CRUSH, gas: C.GAS, glass: C.GLASS, pad: C.PAD, steel: C.STEEL, tnt: C.TNT, weight: C.WEIGHT },

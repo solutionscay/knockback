@@ -19,8 +19,8 @@ import { levelTactics, longGunsLastRound } from "../ai/tactics";
 import type { Provider } from "../ai/providers";
 import type { Match } from "../sim/match";
 import type { Strategy } from "../sim/sim-types";
-import { MAX_RULE_LABEL, RULE_RETALIATE, RULE_STANCES, RULE_VALUE, WHO_TRIGGERS } from "../sim/rules";
-import { MAX_RULES, RULE_DO, RULE_WHEN } from "../sim/sim-types";
+import { enabledTriggers, MAX_RULE_LABEL, RULE_RETALIATE, RULE_STANCES, RULE_VALUE, WHO_TRIGGERS } from "../sim/rules";
+import { MAX_RULES, RULE_DO } from "../sim/sim-types";
 
 /** Targets the prompt offers besides the rivals' names. */
 export const TARGET_CHOICES = ["nearest", "weakest", "strongest", "leader"] as const;
@@ -41,7 +41,7 @@ export function planSchema(ruleset: Ruleset = CLASSIC) {
     ...(buildsOn(ruleset) ? { build: { type: `object {health, weight, power}, optional (default all 0): whole numbers from ${BUILD_MIN} to ${BUILD_MAX} that add up to 0`, help: buildsHelp(), examples: BUILD_EXAMPLES } } : {}),
     rules: {
       type: `array of 0-${MAX_RULES} rules, optional, first = highest priority`,
-      when: RULE_WHEN,
+      when: enabledTriggers(ruleset),
       do: RULE_DO,
       who: ["anyone", "enemy", "target", "<a rival's name>"],
       whoTriggers: WHO_TRIGGERS,
@@ -84,6 +84,7 @@ export function turnContext(match: Match, me: number) {
       width: lv.width,
       platforms: lv.platforms,
       pits: lv.pits.length,
+      ...(match.ruleset.arena.flood.themes.includes(lv.theme) ? { flood: match.ruleset.arena.flood } : {}),
       // #100: jump-through platforms (jump up through, hold down to drop; shots pass), soft ground over a hard frame, wall jumps
       jumpThrough: jumpThroughCount(lv),
       stage: "pits are gaps with a jump-through catwalk over them; most hanging platforms are jump-through (jump up through, hold down to drop through, shots pass through); the ground is soft on top over a hard rock or steel frame (dig action: digs soft ground only); in the air against a wall, jump again to wall-jump (not while stunned or just knocked)",

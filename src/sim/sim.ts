@@ -16,7 +16,7 @@ import { NavGraph } from "./nav";
 import { strategyBuild, type Build } from "./build";
 import { CLASSIC, themedRuleset, type Ruleset } from "./ruleset";
 import { addTeleportLinks, useTeleportPad } from "./teleport-pads";
-import { LiquidState, updateLiquids } from "./sim-liquid";
+import { LiquidState, riseFlood, updateLiquids } from "./sim-liquid";
 import { oneWayHooks, updateOneWay } from "./sim-oneway";
 import { Rng } from "./rng";
 import { explode } from "./sim-blast";
@@ -317,6 +317,7 @@ export class Sim {
     updateObjects(this);
     updateChains(this);
     updateFire(this);
+    if (!this.roundOver && this.ruleset.arena.flood.themes.includes(this.level.theme)) riseFlood(this);
     if (this.liquids.on) updateLiquids(this);
     updateLiveGround(this);
     flushTerrain(this);
@@ -436,6 +437,7 @@ export class Sim {
     };
     num(this.tick);
     for (const pad of this.level.teleportPads ?? []) { num(pad.x); num(pad.y); }
+    if (this.liquids.floodHeight !== null) num(this.liquids.floodHeight);
     num(this.suddenDeath);
     num(this.lastClashTick);
     for (const f of this.fighters) {

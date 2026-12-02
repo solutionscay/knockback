@@ -1,6 +1,6 @@
 import { arenaQuarter } from "./level-spawns";
 import type { Controller } from "./controller";
-import { swimmable } from "./grid";
+import { Liquid, swimmable } from "./grid";
 import { hazardous, LIQUID_COST, runUp, type Link, type NavGraph, type Surface } from "./nav";
 import { clamp, length2D } from "./dmath";
 import { type Sim } from "./sim";
@@ -794,6 +794,7 @@ export class ControllerNavigation {
       const c = plan.cost[p.surface]!;
       if (c === Infinity || this.wayBlocked(sim, me, plan, p.surface, p.x)) continue;
       let s = score(p.x, p.y, p.surface, i) + (c + Math.abs(plan.arriveX[p.surface]! - p.x)) * 0.12;
+      if (sim.liquids.floodHeight !== null && p.y < sim.liquids.floodHeight && sim.grid.liquidAt(p.x, p.y) === Liquid.Water) s += sim.ruleset.arena.flood.wetGoalCost;
       if (live && onLiveGround(sim, p.x, p.y)) s += LIVE_GROUND_COST;
       if (s < bs) {
         bs = s;

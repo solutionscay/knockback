@@ -15,7 +15,7 @@ import { placing, type HitStat, type RoundStats } from "../sim/roundstats";
 import type { Strategy, Weapon } from "../sim/sim-types";
 import type { Soul } from "../sim/soul";
 import type { DecideContext } from "../sim/voice";
-import { RULE_STANCES } from "../sim/rules";
+import { enabledTriggers, RULE_STANCES } from "../sim/rules";
 import { levelTactics, longGunsLastRound, tacticsLines } from "./tactics";
 
 /** The three example builds as JSON with what they are for (#80). */
@@ -119,7 +119,7 @@ export function enabledRuleExamples(ruleset: Ruleset = CLASSIC): string[] {
 
 const r = (n: number) => Math.round(n);
 
-function levelLine(lv: LevelDef): string {
+function levelLine(lv: LevelDef, ruleset: Ruleset): string {
   const count = (k: string) => lv.props.filter((p) => p.kind === k).length;
   // #100: jump-through platforms (their top cells)
   let through = 0;
@@ -134,6 +134,7 @@ function levelLine(lv: LevelDef): string {
     `${count("barrel")} explosive barrels`,
     count("waterTank") ? `${count("waterTank")} water tanks (blast one to wash nearby fighters away and douse fires)` : "",
     count("oilTank") ? `${count("oilTank")} oil tanks (blast one to spill slippery, flammable oil)` : "",
+    ruleset.arena.flood.themes.includes(lv.theme) ? `rising water from ${ruleset.arena.flood.firstTick / TICK_RATE} s, one row every ${ruleset.arena.flood.intervalTicks / TICK_RATE} s for ${ruleset.arena.flood.riseRows} rows; seek higher ground inside the zone` : "",
     lv.teleportPads ? `linked teleport pads at x ${lv.teleportPads.map(p => r(p.x)).join(" and ")} m (step on one to cross with your speed intact)` : "",
     count("tnt") ? `${count("tnt")} TNT` : "",
     count("glass") ? `${count("glass")} glass panes` : "",
@@ -274,7 +275,7 @@ export function rulesSection(examples: string[], ruleset: Ruleset = CLASSIC): st
   const usable = `${holds}${ruleset.pickups.forceField.enabled ? ", or forcefield to deploy it" : ""}`;
   return [
     `RULES (optional, max 4, first wins): active while triggered, for at least ${tuning.minOnTicks / TICK_RATE} s. A rule that never fires does nothing.`,
-    'when (+ its keys): holds who,item | my_health_below value 10-90 | health_below who,value | near_ledge who | near_barrel who | near_tank who (beside a liquid tank) | near_pad who (near a teleport pad) | on_streak who,value 1-3 (knockouts) | chasing_me who (3 s+) | hit_me who (last 3 s) | item_near item (close) | alone_with (last two) | in_open who (I have a clear shot) | has_long_gun who | in_cover (me)',
+    `when (+ its keys): ${enabledTriggers(ruleset).includes("flood_rising") ? "flood_rising (after the tide starts) | " : ""}holds who,item | my_health_below value 10-90 | health_below who,value | near_ledge who | near_barrel who | near_tank who (beside a liquid tank) | near_pad who (near a teleport pad) | on_streak who,value 1-3 (knockouts) | chasing_me who (3 s+) | hit_me who (last 3 s) | item_near item (close) | alone_with (last two) | in_open who (I have a clear shot) | has_long_gun who | in_cover (me)`,
     `who: anyone | enemy | target | name. do: target | avoid | seek item | use item (${usable}) | stance "stance": ${RULE_STANCES.join("/")} | retaliate "retaliate": attacker/turn/ignore | dig (dig toward the target through soft ground when no way leads there). target/avoid need a fighter trigger. With holds or item_near, use "do_item" for the action.`,
     `Examples: ${examples.join(" ")}`,
   ].join("\n");
@@ -321,7 +322,7 @@ export function buildPrompt(soul: Soul, ctx: DecideContext, x: PromptExtras): st
     `RULES: best of ${maxRounds} rounds; first to ${winsToTake} round wins takes the match, and if nobody has ${winsToTake} after round ${maxRounds} the round-${maxRounds} winner takes it. Each round is one continuous fight: last fighter standing wins (or most health after ${fightTicks / TICK_RATE} s). You get knocked out by losing all health or by flying off the level (ring-out); knockback grows as health drops. A safe zone shrinks and pushes everyone together. ` +
       `${buildsOn(ruleset) ? "All four fighters move alike; each one's build sets its health, weight and power. All" : "All four fighters are physically identical and"} start every round with only their fists (weak). Weapons are few pickups (arena, crates, supply drops) and fighters race for them; you carry 1 weapon plus your fists, a new pickup drops the one you carry (it stays on the floor with its ammo), every weapon runs out (empty = thrown away, back to fists), and knocked-out fighters drop theirs. You only choose a plan; the game moves, picks up, aims and shoots for you.`,
   );
-  out.push(`LEVEL: ${levelLine(x.level)}`);
+  out.push(`LEVEL: ${levelLine(x.level, ruleset)}`);
   out.push(tacticsLines(levelTactics(x.level, ruleset), last ? longGunsLastRound(last.stats, names, ruleset) : null));
   out.push(
     `STANDINGS before round ${ctx.round}: ` +

@@ -156,6 +156,10 @@ export const SOUNDS: Record<string, SoundDef> = {
     group: "flame", max: 3, gap: 0.05, priority: 4,
   },
   // --------------------------------------------------------------- arena: chains, platforms, props
+  "flood.surge": {
+    recipe: { layers: [L({ wave: "noise", freq: 1100, lowpass: 420, lowpassEnd: 1800, attack: 0.22, hold: 0.15, decay: 0.5, gain: 0.36 })] },
+    group: "water", max: 1, gap: 0.4, priority: 5,
+  },
   "tank.burst": {
     recipe: { layers: [L({ wave: "triangle", freq: 230, freqEnd: 54, decay: 0.17, gain: 0.4 }), L({ wave: "noise", freq: 4100, lowpass: 4200, lowpassEnd: 620, attack: 0.015, hold: 0.1, decay: 0.55, gain: 0.45 })] },
     group: "tank", max: 3, gap: 0.04, priority: 6,

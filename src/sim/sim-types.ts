@@ -75,7 +75,7 @@ export type Retaliate = "attacker" | "turn" | "ignore";
  * See docs/rules.md. Validated in src/ai/parse.ts (AI answers) and
  * src/viewer/sanitize.ts (records, live stream); evaluated in controller.ts.
  */
-export const RULE_WHEN = ["holds", "my_health_below", "health_below", "near_ledge", "near_barrel", "near_tank", "near_pad", "on_streak", "chasing_me", "hit_me", "item_near", "alone_with", "in_open", "has_long_gun", "in_cover", "my_ammo_below"] as const;
+export const RULE_WHEN = ["holds", "my_health_below", "health_below", "near_ledge", "near_barrel", "near_tank", "near_pad", "flood_rising", "on_streak", "chasing_me", "hit_me", "item_near", "alone_with", "in_open", "has_long_gun", "in_cover", "my_ammo_below"] as const;
 export type RuleWhen = (typeof RULE_WHEN)[number];
 export const RULE_DO = ["target", "avoid", "seek", "use", "stance", "retaliate", "drop", "swap", "dig"] as const;
 export type RuleDo = (typeof RULE_DO)[number];
@@ -384,6 +384,7 @@ export type SimEvent =
   /** something caught fire from a flame or a blast (#33; spreading fire is read from the state, not evented) */
   | { type: "ignite"; tick: number; what: "cell" | "prop" | "piece" | "oil"; x: number; y: number; source: string; by: number }
   /** #94: a fighter went into a liquid (grid.ts Liquid) */
+  | { type: "floodRise"; tick: number; cells: number; y: number }
   | { type: "splash"; tick: number; fighter: number; liquid: number; x: number; y: number }
   /** #94: water put out a burning fighter */
   | { type: "douse"; tick: number; fighter: number; x: number; y: number }
