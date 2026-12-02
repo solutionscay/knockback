@@ -7,14 +7,21 @@
  *   bun scripts/dumb.ts records <file|dir>... [--sample N] --out runs.json
  *       replay match records' plans on the current sim (new Match(seed, { recorded })); a round that no longer reaches
  *       its recorded hash is still scored, and counted as moved
+ *   bun scripts/dumb.ts plans [count=25] [first=1] [--plans all|a,b] [--themes all|a,b] --out runs.json
+ *       forced-plan batches: one seat (seed % 4) plays a forced plan (FORCED_PLANS: every stance, and strict or stupid
+ *       plans), the other three play their souls; only the forced fighter is scored
  *   bun scripts/dumb.ts report runs.json [after.json] [--md] [--top N]
- *       the score by category and by map, the balance numbers, and the longest episodes (the clips to cut)
+ *       the score by category and by map, the balance numbers, plan adherence (src/stats/adherence.ts), and the longest
+ *       episodes (the clips to cut)
+ *   bun scripts/dumb.ts same a.json b.json
+ *       do two runs of the same rounds end on the same hashes? (a change that must not move behaviour)
  */
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { exampleSouls, initPhysics, Match, TICK_RATE, type MatchRecord } from "../src/sim";
+import { exampleSouls, houseBrain, initPhysics, Match, RULE_STANCES, TICK_RATE, type Brain, type MatchRecord, type Strategy } from "../src/sim";
 import type { Ruleset } from "../src/sim/ruleset";
 import { THEMES, type Theme } from "../src/sim/themes";
+import { ADH_PARTS, AdherenceDetector, type AdhFighter } from "../src/stats/adherence";
 import { DUMB_CATS, DUMB_EVENTS, DumbDetector, type DumbEpisode, type DumbFighter } from "../src/stats/dumb";
 import { StuckDetector } from "../src/stats/stuck";
 import { batchRuleset, optionValue, seatOrder } from "./batch-options";
@@ -38,9 +45,21 @@ export interface DumbRow {
   moved?: boolean;
   fighters: DumbFighter[];
   episodes: DumbEpisode[];
+  /** the round's final hash */
+  hash?: string;
+  /** plan adherence and play style per fighter, and ticks in #88 stuck episodes per fighter */
+  adherence?: AdhFighter[];
+  stuckBy?: number[];
+  /** damage dealt per fighter */
+  damage?: number[];
+  /** a forced-plan round: the plan's name and the seat that played it (only that fighter is scored) */
+  plan?: string;
+  forced?: number;
+  /** times the brain left the plan for one step (the never-idle ladder's last rung), per fighter; absent on a brain without it */
+  unsticks?: number[];
 }
 interface RunFile {
-  kind: "sims" | "records";
+  kind: "sims" | "records" | "plans";
   note: string;
   skipped: number;
   rows: DumbRow[];
@@ -51,15 +70,18 @@ function watchRound(m: Match, src: string): DumbRow {
   const fight = m.fight!;
   const dumb = new DumbDetector(fight);
   const stuck = new StuckDetector(fight);
+  const adh = new AdherenceDetector(fight);
   const prev = m.onEvent;
   m.onEvent = (e) => {
     dumb.event(e);
     stuck.event(e);
+    adh.event(e);
     prev?.(e);
   };
   while (!m.step()) {
     dumb.tick();
     stuck.tick();
+    adh.tick();
   }
   stuck.finish();
   m.onEvent = prev;
@@ -78,7 +100,55 @@ function watchRound(m: Match, src: string): DumbRow {
     stuckTicks: stuck.episodes.reduce((a, e) => a + e.end - e.start, 0),
     fighters: out.fighters,
     episodes: out.episodes,
+    hash: fight.record.finalHash,
+    adherence: adh.finish(),
+    stuckBy: fight.sim.fighters.map((f) => stuck.episodes.filter((e) => e.fighter === f.id).reduce((a, e) => a + e.end - e.start, 0)),
+    damage: res.damage.map((d) => Math.round(d * 10) / 10),
+    ...((fight.controllers[0] as { unsticks?: number }).unsticks !== undefined ? { unsticks: fight.controllers.map((c) => (c as { unsticks?: number }).unsticks ?? 0) } : {}),
   };
+}
+
+/**
+ * Forced plans (#218): every stance on its own, and plans that are strict or stupid on purpose. A bad plan must still
+ * be played (adherence), and must never freeze the bot (dumb, idle and stuck time). `plan` gets the soul's own plan.
+ */
+export const FORCED_PLANS: Record<string, (own: Strategy, seat: number) => Strategy> = {
+  ...Object.fromEntries(RULE_STANCES.map((st) => [`stance-${st}`, (own: Strategy) => ({ ...own, stance: st, rules: [] })])),
+  // hide all game: cover, never turns on an attacker, no weapon wishes, no rules
+  "hide-only": (own) => ({ ...own, stance: "cover", target: "nearest", retaliate: "ignore", weapons: [], rules: [] }),
+  // one weapon only, and a power weapon that may never be on the map
+  "one-weapon": (own) => ({ ...own, weapons: ["railgun"], rules: [{ when: "item_near", item: "railgun", do: "seek", doItem: "railgun", label: "railgun only" }] }),
+  // never turns on an attacker, and goes for the strongest whatever happens
+  "retaliate-off": (own) => ({ ...own, target: "strongest", retaliate: "ignore", rules: [] }),
+  // keep away from anyone in the open and anyone who is not badly hurt: nearly everybody, nearly always
+  "avoid-all": (own) => ({ ...own, rules: [{ when: "in_open", who: "enemy", do: "avoid", label: "avoid whoever sees me" }, { when: "health_below", who: "enemy", value: 90, do: "avoid", label: "avoid the hurt" }] }),
+};
+
+function runPlans(count: number, first: number, names: string[], themes: readonly Theme[], base: Ruleset): RunFile {
+  const souls = exampleSouls();
+  const rows: DumbRow[] = [];
+  for (const name of names) {
+    const force = FORCED_PLANS[name];
+    if (!force) throw new Error(`no forced plan "${name}" (${Object.keys(FORCED_PLANS).join(", ")})`);
+    const t0 = performance.now();
+    for (const theme of themes) {
+      const ruleset: Ruleset = { ...base, arena: { ...base.arena, enabledThemes: [theme] }, round: { ...base.round, maxRounds: 1, winsToTake: 1 } };
+      for (let k = 0; k < count; k++) {
+        const seed = first + k;
+        const forced = seed % 4;
+        const brains: Brain[] = [0, 1, 2, 3].map((seat) => (ctx) => {
+          const d = houseBrain(ctx);
+          return seat === forced ? { ...d, strategy: { ...force(d.strategy, seat), line: d.strategy.line, ...(d.strategy.build ? { build: d.strategy.build } : {}) } } : d;
+        });
+        const m = new Match(seed, { souls: seatOrder(seed).map((i) => souls[i]!), ruleset, brains });
+        m.prepareRound();
+        rows.push({ ...watchRound(m, `plan:${name}:${theme}:${seed}`), plan: name, forced });
+        m.finishRound();
+      }
+    }
+    console.error(`  ${name}: ${count * themes.length} rounds, ${((performance.now() - t0) / 1000).toFixed(0)} s`);
+  }
+  return { kind: "plans", note: `forced plans (${names.join(", ")}): seeds ${first}..${first + count - 1} on ${themes.join(", ")}, one seat forced (seed % 4), the others on their souls`, skipped: 0, rows };
 }
 
 function runSims(count: number, first: number, themes: readonly Theme[], base: Ruleset): RunFile {
@@ -196,6 +266,115 @@ function table(head: string[], rows: string[][]): string {
   return [`| ${head.join(" | ")} |`, `|${head.map((_, i) => (i ? "---:" : "---")).join("|")}|`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
 }
 
+interface Adh {
+  n: number;
+  sum: number;
+  parts: Record<string, { ok: number; n: number }>;
+  samples: number;
+  nearSum: number;
+  cover: number;
+  high: number;
+  moving: number;
+  bare: number;
+  alive: number;
+  dumb: number;
+  idle: number;
+  hop: number;
+  hazard: number;
+  stuck: number;
+  damage: number;
+  wins: number;
+  rounds: number;
+  unsticks: number;
+  hasUnsticks: boolean;
+}
+/** Adherence, play style and dumb time of the fighters `pick` selects (a forced plan's seat, or a stance's fighters). */
+function adhSum(rows: DumbRow[], pick: (r: DumbRow, a: AdhFighter) => boolean): Adh {
+  const s: Adh = { n: 0, sum: 0, parts: Object.fromEntries(ADH_PARTS.map((k) => [k, { ok: 0, n: 0 }])), samples: 0, nearSum: 0, cover: 0, high: 0, moving: 0, bare: 0, alive: 0, dumb: 0, idle: 0, hop: 0, hazard: 0, stuck: 0, damage: 0, wins: 0, rounds: 0, unsticks: 0, hasUnsticks: false };
+  for (const r of rows)
+    for (const a of r.adherence ?? []) {
+      if (!pick(r, a)) continue;
+      const d = r.fighters[a.fighter]!;
+      s.rounds++;
+      s.n += a.n;
+      s.sum += a.sum;
+      for (const k of ADH_PARTS) {
+        s.parts[k]!.ok += a.parts[k].ok;
+        s.parts[k]!.n += a.parts[k].n;
+      }
+      s.samples += a.samples;
+      s.nearSum += a.nearSum;
+      s.cover += a.cover;
+      s.high += a.high;
+      s.moving += a.moving;
+      s.bare += a.bare;
+      s.alive += d.alive;
+      s.dumb += d.dumb;
+      s.idle += d.ticks.idle + d.ticks.pace;
+      s.hop += d.ticks.hop;
+      s.hazard += d.ticks.hazard;
+      s.stuck += r.stuckBy?.[a.fighter] ?? 0;
+      s.damage += r.damage?.[a.fighter] ?? 0;
+      if (r.winner === a.fighter) s.wins++;
+      if (r.unsticks) {
+        s.hasUnsticks = true;
+        s.unsticks += r.unsticks[a.fighter] ?? 0;
+      }
+    }
+  return s;
+}
+const pc = (a: number, b: number) => (b ? `${f1((100 * a) / b)}%` : "-");
+const ADH_HEAD = ["adherence", ...ADH_PARTS, "dumb s/min", "idle+pace s/min", "hop s/min", "stuck (#88)", "unsticks/min"];
+const adhCells = (s: Adh) => [pc(s.sum, s.n), ...ADH_PARTS.map((k) => pc(s.parts[k]!.ok, s.parts[k]!.n)), f2(rate(s.dumb, s.alive)), f2(rate(s.idle, s.alive)), f2(rate(s.hop, s.alive)), pc(s.stuck, s.alive), s.hasUnsticks ? f2((s.unsticks * 60 * TICK_RATE) / Math.max(1, s.alive)) : "-"];
+const STYLE_HEAD = ["rounds", "near rival (m)", "in cover", "high ground", "moving", "bare-handed", "damage/min", "wins"];
+const styleCells = (s: Adh) => [String(s.rounds), f1(s.nearSum / Math.max(1, s.samples)), pc(s.cover, s.samples), pc(s.high, s.samples), pc(s.moving, s.samples), pc(s.bare, s.samples), f1((s.damage * 60 * TICK_RATE) / Math.max(1, s.alive)), pc(s.wins, s.rounds)];
+
+/** Plan adherence: by forced plan (a plans run) or by the plan's stance (house bots on their souls' plans). */
+function adherenceReport(file: RunFile, after: RunFile | null): string[] {
+  if (!file.rows.some((r) => r.adherence)) return [];
+  const out: string[] = [];
+  const forcedRun = file.kind === "plans";
+  const groups = forcedRun ? [...new Set(file.rows.map((r) => r.plan!))] : [...RULE_STANCES];
+  const of = (f: RunFile, g: string) => adhSum(f.rows, forcedRun ? (r, a) => r.plan === g && a.fighter === r.forced : (_r, a) => a.stance === g);
+  const allOf = (f: RunFile) => adhSum(f.rows, forcedRun ? (r, a) => a.fighter === r.forced : () => true);
+  const label = forcedRun ? "forced plan" : "plan's stance";
+  out.push("", `Plan adherence (share of time the behaviour matches the plan), by ${label}${forcedRun ? "; the forced fighter only" : ""}:`, "");
+  const rows: string[][] = [];
+  for (const g of groups) {
+    rows.push([g, ...adhCells(of(file, g))]);
+    if (after) rows.push([`${g}, after`, ...adhCells(of(after, g))]);
+  }
+  rows.push(["**all**", ...adhCells(allOf(file)).map((c) => `**${c}**`)]);
+  if (after) rows.push(["all, after", ...adhCells(allOf(after))]);
+  out.push(table([label, ...ADH_HEAD], rows));
+  out.push("", `How each ${label} plays (different plans must give different play):`, "");
+  const style: string[][] = [];
+  for (const g of groups) {
+    style.push([g, ...styleCells(of(file, g))]);
+    if (after) style.push([`${g}, after`, ...styleCells(of(after, g))]);
+  }
+  out.push(table([label, ...STYLE_HEAD], style));
+  return out;
+}
+
+/** Do two runs of the same rounds end on the same hashes? */
+function same(a: RunFile, b: RunFile): string {
+  const key = (r: DumbRow) => `${r.src}#${r.round}`;
+  const hb = new Map(b.rows.map((r) => [key(r), r.hash]));
+  let eq = 0, moved = 0, missing = 0;
+  const first: string[] = [];
+  for (const r of a.rows) {
+    const h = hb.get(key(r));
+    if (h === undefined || r.hash === undefined) missing++;
+    else if (h === r.hash) eq++;
+    else {
+      moved++;
+      if (first.length < 5) first.push(key(r));
+    }
+  }
+  return `${a.rows.length} rounds: ${eq} on the same hash, ${moved} moved, ${missing} not in both${first.length ? ` (first moved: ${first.join(", ")})` : ""}`;
+}
+
 function report(file: RunFile, after: RunFile | null, top: number): string {
   const out: string[] = [];
   const all = sum(file.rows);
@@ -228,6 +407,7 @@ function report(file: RunFile, after: RunFile | null, top: number): string {
     t, String(s.rounds), `${f1((100 * s.ringOuts) / Math.max(1, s.kos))}%`, f1(median(s.seconds)), `${f2((100 * s.stuck) / Math.max(1, s.alive))}%`, s.seatWins.join("/"), f2(chi2(s.seatWins)),
     Object.entries(s.soulWins).sort().map(([k, v]) => `${k} ${v}`).join(", "),
   ])));
+  out.push(...adherenceReport(file, after));
   out.push("", `Longest episodes (top ${top} per category):`, "");
   const eps = file.rows.flatMap((r) => r.episodes.map((e) => ({ ...e, src: r.src, round: r.round, theme: r.theme, seed: r.seed })));
   const rowsTop: string[][] = [];
@@ -240,23 +420,30 @@ if (import.meta.main) {
   const argv = process.argv.slice(2);
   const mode = argv[0];
   const outFile = optionValue(argv, "--out");
-  const flagged = new Set(["--out", "--themes", "--ruleset", "--sample", "--top"].flatMap((f) => (argv.includes(f) ? [argv.indexOf(f), argv.indexOf(f) + 1] : [])));
+  const flagged = new Set(["--out", "--themes", "--ruleset", "--sample", "--top", "--plans"].flatMap((f) => (argv.includes(f) ? [argv.indexOf(f), argv.indexOf(f) + 1] : [])));
   const pos = argv.slice(1).filter((a, i) => !a.startsWith("--") && !flagged.has(i + 1));
-  if (mode === "sims" || mode === "records") {
+  if (mode === "sims" || mode === "records" || mode === "plans") {
     await initPhysics();
     let run: RunFile;
-    if (mode === "sims") {
-      const t = optionValue(argv, "--themes") ?? "all";
-      const themes = t === "all" ? THEMES : (t.split(",") as Theme[]);
-      run = runSims(Number(pos[0] ?? 200), Number(pos[1] ?? 1), themes, await batchRuleset(optionValue(argv, "--ruleset")));
+    const t = optionValue(argv, "--themes") ?? "all";
+    const themes = t === "all" ? THEMES : (t.split(",") as Theme[]);
+    if (mode === "sims") run = runSims(Number(pos[0] ?? 200), Number(pos[1] ?? 1), themes, await batchRuleset(optionValue(argv, "--ruleset")));
+    else if (mode === "plans") {
+      const names = optionValue(argv, "--plans") ?? "all";
+      run = runPlans(Number(pos[0] ?? 25), Number(pos[1] ?? 1), names === "all" ? Object.keys(FORCED_PLANS) : names.split(","), themes, await batchRuleset(optionValue(argv, "--ruleset")));
     } else run = runRecords(pos, Number(optionValue(argv, "--sample") ?? 0));
     if (outFile) writeFileSync(outFile, JSON.stringify(run));
     console.log(report(run, null, 3));
   } else if (mode === "report") {
     const read = (f: string) => JSON.parse(readFileSync(f, "utf8")) as RunFile;
     console.log(report(read(pos[0]!), pos[1] ? read(pos[1]) : null, Number(optionValue(argv, "--top") ?? 5)));
+  } else if (mode === "same") {
+    const read = (f: string) => JSON.parse(readFileSync(f, "utf8")) as RunFile;
+    const line = same(read(pos[0]!), read(pos[1]!));
+    console.log(line);
+    if (!/ 0 moved, 0 not in both/.test(line)) process.exit(1);
   } else {
-    console.error("usage: bun scripts/dumb.ts sims [count] [first] [--themes all|a,b] --out runs.json | records <file|dir>... [--sample N] --out runs.json | report runs.json [after.json] [--top N]");
+    console.error("usage: bun scripts/dumb.ts sims [count] [first] [--themes all|a,b] --out runs.json | plans [count] [first] [--plans all|a,b] --out runs.json | records <file|dir>... [--sample N] --out runs.json | report runs.json [after.json] [--top N] | same a.json b.json");
     process.exit(1);
   }
 }
