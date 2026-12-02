@@ -40,7 +40,10 @@ bun run dev --host 0.0.0.0     # also on the LAN (prints the LAN URLs)
 
 Camera: **View all** (everyone on screen) is the default; `A` = Auto (frames the
 busiest action), `V` = View all, `1`-`4` = follow a fighter, or use the camera
-bar bottom-left. URL options: `?seed=123` picks a match. The next match starts by itself a few
+bar (bottom-left; top-left during a fight). During a fight the HUD is a strip along the bottom (#204): one card per fighter with its
+portrait, its name and one big number, the damage it took this round (100 minus its health in percent). `D` or the
+DETAILS chip opens the plan text for one fighter (build, plan, target, weapon, weapon wishes, rules); `←` `→` or a tap on a
+card picks the fighter. Rule tags, plan thoughts and weapon names show over the fight only while DETAILS is open. URL options: `?seed=123` picks a match. The next match starts by itself a few
 seconds after the celebrate screen; `?hold` waits for the Next match button
 instead. `N` or the corner button starts a new match; "Reset scores" clears the
 session scoreboard.

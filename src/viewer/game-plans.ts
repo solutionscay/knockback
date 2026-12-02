@@ -7,19 +7,12 @@ import { esc, hex } from "../html";
 import { portraitSvg } from "../art/portrait";
 import { modelBadgeHtml } from "./model-badge";
 import { buildTagHtml } from "./build-view";
+import { buildLevels, buildShape } from "../sim/build";
+import { stanceText, retaliateText } from "./callouts";
+import type { DetailsInput } from "./hud-strip";
 
 /** Short weapon names for the chip (the plan's spellings: hook, flamer, sword). */
 const SHORT_NAME: Partial<Record<string, string>> = { grapple: "hook", flamethrower: "flamer", lightning: "sword" };
-
-/** The carried weapon and its ammo on a HUD chip (#95): "rocket 5/8", red when low; "fists" bare-handed. */
-export function ammoHtml(shown: Fight, f: Fighter): string {
-  const w = f.weapons[1];
-  if (w === "fist") return `<span class="ammo none">fists</span>`;
-  const full = shown.sim.ruleset.weapons.table[w].ammo;
-  const left = Math.max(0, f.ammo[w]);
-  const low = left / Math.max(1, full) <= shown.sim.ruleset.tactics.pickup.lowAmmoShare;
-  return `<span class="ammo${low ? " low" : ""}">${esc(SHORT_NAME[w] ?? w)} <b>${left}</b>/${full}</span>`;
-}
 
 export class GamePlans {
   /** plan thoughts and rule tags over the fight (#10, #11); ?thoughts=off hides them */
@@ -33,16 +26,17 @@ export class GamePlans {
   /** each fighter's base plan now (the round's decision, then any plan updates) */
   private planNow: (Strategy | null)[] = [null, null, null, null];
   private nextUpdate = 0;
-  private planKeys: string[] = [];
   /** fighters on autopilot (#22): the chip says so instead of the plan */
   autopilot: boolean[] = [];
+  /** which of each fighter's rules is on now, from the fight's own rule events (#204: the DETAILS layer lights them) */
+  private ruleOn: boolean[][] = [[], [], [], []];
 
   startRound(match: Match, decisions: Decision[], clock: number) {
-    this.planKeys = [];
     this.callouts.clear();
     this.roundFirings = [];
     this.roundKos = [];
     this.ruleTagAt.clear();
+    this.ruleOn = [[], [], [], []];
     this.nextUpdate = 0;
     this.planNow = decisions.map((d) => d.strategy);
     // plan changes since last round: one thought per fighter, staggered
@@ -72,35 +66,6 @@ export class GamePlans {
     }
   }
 
-  /** One line under each HUD chip: target, stance; ⚑ marks a rule override (#10, #11). The weapon and its ammo (#95) get a line of their own. */
-  private planLine(i: number, match: Match, shown: Fight, decisions: Decision[]): string {
-    const f = shown.sim.fighters[i]!;
-    if (!f.alive) return `<span class="out">OUT</span>`;
-    if (this.autopilot[i]) return `<span class="autopilot">AUTOPILOT</span>`;
-    const base = this.planNow[i] ?? decisions[i]!.strategy;
-    const ctl = shown.controllers[i]!;
-    const tr = ctl.rules.targetRule();
-    const rs = ctl.rules.stance();
-    const names = match.names;
-    const tgt = tr ? `<b class="rule">⚑ ${tr.kind === "avoid" ? "avoid " : "→ "}${esc(names[tr.subject] ?? "?")}</b>` : `<b>→ ${esc(targetText(base, names))}</b>`;
-    const stance = rs ? `<span class="rule">⚑ ${esc(rs)}</span>` : esc(base.stance);
-    return `${tgt}<i>·</i>${stance}`;
-  }
-
-  renderChips(lineup: HTMLElement, match: Match, shown: Fight, decisions: Decision[]) {
-    for (let i = 0; i < 4; i++) {
-      const f = shown.sim.fighters[i]!;
-      const ammo = f.alive ? ammoHtml(shown, f) : "";
-      const html = this.planLine(i, match, shown, decisions);
-      if (this.planKeys[i] === html + ammo) continue;
-      this.planKeys[i] = html + ammo;
-      const el = lineup.querySelector<HTMLElement>(`[data-id="${i}"] .plan`);
-      if (el) el.innerHTML = html;
-      const slot = lineup.querySelector<HTMLElement>(`[data-id="${i}"] .slot`);
-      if (slot) slot.innerHTML = ammo;
-    }
-  }
-
   /** `labels`: who plays each seat, shown as a model badge on the chip; the tag next to it names the fighter's build (#81) */
   startLineup(lineup: HTMLElement, shown: Fight, decisions: Decision[], labels: (string | null)[] = []) {
     lineup.innerHTML = shown.sim.fighters
@@ -109,7 +74,41 @@ export class GamePlans {
     lineup.className = "show";
   }
 
+  /**
+   * What the DETAILS layer says about fighter `i` now (#204): the old top chip's plan line, the weapon in hand, the
+   * weapon wishes and the rules, in words (hud-strip.ts detailRows lays them out).
+   */
+  detailsOf(i: number, match: Match, shown: Fight, decisions: Decision[]): DetailsInput {
+    const f = shown.sim.fighters[i]!;
+    const base = this.planNow[i] ?? decisions[i]!.strategy;
+    const ctl = shown.controllers[i]!;
+    const tr = f.alive ? ctl.rules.targetRule() : null;
+    const rs = f.alive ? ctl.rules.stance() : null;
+    const names = match.names;
+    const w = f.weapons[1];
+    const full = w === "fist" ? 0 : shown.sim.ruleset.weapons.table[w].ammo;
+    const left = w === "fist" ? 0 : Math.max(0, f.ammo[w]);
+    // the plan playing now: a mid-round update (#8) brings its own rules
+    const rules = (ctl.strategy ?? base).rules ?? [];
+    return {
+      build: buildShape(f.build),
+      levels: buildLevels(f.build),
+      stance: stanceText(base.stance),
+      retaliate: retaliateText(base.retaliate),
+      target: targetText(base, names),
+      ...(tr ? { targetRule: `${tr.kind === "avoid" ? "avoid " : ""}${names[tr.subject] ?? "?"}` } : {}),
+      ...(rs ? { stanceRule: stanceText(rs) } : {}),
+      weapon: w === "fist" ? "fists" : (SHORT_NAME[w] ?? w),
+      ...(w === "fist" ? {} : { ammo: { left, full, low: left / Math.max(1, full) <= shown.sim.ruleset.tactics.pickup.lowAmmoShare } }),
+      wants: base.weapons.map((x) => SHORT_NAME[x] ?? x),
+      rules: rules.map((r, k) => ({ label: r.label, on: !!this.ruleOn[i]?.[k] })),
+      autopilot: !!this.autopilot[i],
+      out: !f.alive,
+    };
+  }
+
   onEvent(e: SimEvent, match: Match, clock: number) {
+    if (e.type === "rule") (this.ruleOn[e.fighter] ??= [])[e.rule] = e.on;
     if (e.type === "rule" && e.on) {
       // the plan playing now: a mid-round update (#8) brings its own rules
       const rule = (match.fight?.controllers[e.fighter]?.strategy ?? match.decisions[e.fighter]?.strategy)?.rules?.[e.rule];

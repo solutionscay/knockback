@@ -27,8 +27,14 @@ import { hideControl, showControl, hideEntranceBanner, renderEntrance, showEntra
 import { GamePlans } from "./game-plans";
 import { ensureModelBadgeCss, modelBadgeHtml } from "./model-badge";
 import { AutopilotTrack, sanitizeControl, sanitizeOne, type ControlView } from "./autopilot";
+import { portraitSvg } from "../art/portrait";
+import { detailRows, koPlate, stripCards, stripLayout, type StripFighter } from "./hud-strip";
+import { HudStripView } from "./hud-strip-view";
 
 const SLOW_TIME = 1.6;
+/** #204: the knockout that ends the round gets a longer slow motion, and every knockout a clear hit-stop */
+const SLOW_TIME_FINAL = 2.2;
+const KO_HIT_STOP = 0.22;
 
 
 export interface Moment {
@@ -62,6 +68,15 @@ export class Game {
   private acc = 0;
   private hitPause = 0;
   private slow = 0;
+  private slowTotal = SLOW_TIME;
+  /** the in-round HUD (#204): the bottom fighter strip, the DETAILS layer, the knockout plate */
+  readonly strip = new HudStripView();
+  /**
+   * The full knockout (#204): hit-stop, slow motion, the burst and the plate. On in the live viewer and in match
+   * videos (bun run teaser). A montage asks for the light one (?ko=lite): hit-stop and the burst only, because its
+   * cuts are 2 to 4 s long and its vertical cut crops the frame (a plate would be cut in half).
+   */
+  koFull = true;
   clock = 0;
   moments: Moment[] = [];
   /** Auto-start the next match this many seconds after the celebrate beat ends (null = wait for the button). */
@@ -94,7 +109,7 @@ export class Game {
   heldSeconds = 0;
   /** sound (#12): set by main.ts; reads what the viewer shows, never the sim's state */
   sound: SoundDirector | null = null;
-  /** video mode (?capture&video): no zoom on the talking bot or the winner, no K.O. slow motion (docs/video.md) */
+  /** video mode (?capture&video): no zoom on the talking bot or the winner, no DETAILS layer (docs/video.md) */
   videoMode = false;
   /** the entrance beat on now (#66): its seat and how far it was drawn (seconds into the beat) */
   private entrance: { seat: number; u: number } | null = null;
@@ -108,6 +123,8 @@ export class Game {
     this.tally = loadTally();
     this.scene.camera.camMode = loadCamera();
     this.scene.camera.onFollowLost = () => this.setCamera({ kind: "auto" });
+    this.strip.onDetails = () => this.syncDetails();
+    this.syncDetails();
     this.scene.onMood = (id, mood, x, y) => {
       const who = this.match?.identities[id];
       if (who && this.shown) this.sound?.mood(id, mood, x, y, who, this.shown.sim.tick, this.clock);
@@ -141,6 +158,28 @@ export class Game {
   /** Who plays each seat (model badge): the match labels, else the first decision meta, else the house bot. */
   seatLabels(): string[] {
     return [0, 1, 2, 3].map((i) => this.labels?.[i] ?? this.match?.record.rounds.find((r) => r.meta?.[i])?.meta?.[i]?.provider ?? "house");
+  }
+
+  // ------------------------------------------------------------- the DETAILS layer (#204)
+
+  /** Key D or the chip: open or close the DETAILS layer; a number: open it for that fighter; ±1: the next fighter. */
+  toggleDetails(seat?: number) {
+    this.strip.act(seat === undefined ? { kind: "toggle" } : { kind: "tap", seat });
+  }
+
+  stepDetails(by: 1 | -1) {
+    this.strip.act({ kind: "step", by });
+  }
+
+  /** Open the layer from the start (?details, ?details=2: capture scripts and stills). */
+  openDetails(seat = 0) {
+    this.strip.details = { open: true, seat };
+    this.syncDetails();
+  }
+
+  /** Word tags over the fight (weapon and pickup names, rule tags, thoughts) show only while the layer is open. */
+  private syncDetails() {
+    this.scene.words = this.strip.details.open && this.strip.detailsAllowed;
   }
 
   // ------------------------------------------------------------- dialogue controls
@@ -214,6 +253,8 @@ export class Game {
     this.hitPause = 0;
     this.slow = 0;
     this.idleAfter = 0;
+    this.strip.show(false);
+    this.strip.reset();
     for (const [k, el] of Object.entries(this.hud)) {
       if (k === "cam") continue;
       el.className = "";
@@ -333,6 +374,8 @@ export class Game {
     const h = this.hud;
     this.sound?.beat(b as { kind: string; value?: number }, this.clock);
     this.endEntrance();
+    // the fighter strip (#204) is the fight's HUD: from FIGHT! to the end of the round's result
+    this.strip.show(b.kind === "go" || b.kind === "fight" || b.kind === "roundEnd");
     switch (b.kind) {
       case "entrance": {
         const e = this.match.record.entrances?.find((x) => x.seat === b.seat);
@@ -391,8 +434,10 @@ export class Game {
       case "go": {
         h.count.innerHTML = `<span class="go">FIGHT!</span>`;
         restart(h.count, "show go");
-        // the lineup chips stay up during the fight as compact plan chips (#10)
-        h.lineup.className = "show fight";
+        // #204: the top chips go; the bottom strip is the fight's HUD, the plan text is behind DETAILS
+        h.lineup.className = "";
+        this.strip.reset();
+        this.decided = null;
         this.plans.startRound(this.match, this.decisions, this.clock);
         this.scene.addShake(0.6);
         this.acc = 0;
@@ -403,7 +448,6 @@ export class Game {
         break;
       case "roundEnd": {
         h.clock.className = "";
-        h.lineup.className = "show out"; // the plan chips step aside for the recap
         const facts = this.match.finishRound();
         const res = this.match.results[this.match.results.length - 1]!;
         const scores = this.tally.add(res);
@@ -474,6 +518,38 @@ export class Game {
     e.u = u;
   }
 
+  // ------------------------------------------------------------- the fighter strip (#204)
+
+  private portraitKeys = new Map<string, string>();
+  /** the round is decided (one fighter left): who won it and its health then */
+  private decided: { id: number; hp: number } | null = null;
+
+  /** Each frame: the cards, the open DETAILS panel, the knockout plate; and the room the camera leaves for the strip. */
+  private renderStrip() {
+    const st = this.strip;
+    st.update(this.clock);
+    this.scene.camera.bottomInset = st.visible ? stripLayout(this.scene.W, this.scene.H).height : 0;
+    if (!st.visible) return;
+    const sim = this.shown.sim;
+    const r = this.match.ruleset.round;
+    // once the round is decided the cards keep its result: the physics still runs (the rest of the fight beat, the
+    // afterglow), and what happens to the winner there is not part of the round
+    const d = this.decided;
+    const fighters: StripFighter[] = sim.fighters.map((f) => ({ id: f.id, name: f.name, color: f.color, maxHp: f.maxHp, hp: d?.id === f.id ? d.hp : f.hp, alive: d ? d.id === f.id : f.alive }));
+    const cards = stripCards(fighters, { wins: this.match.wins, winsToTake: r.winsToTake, maxRounds: r.maxRounds });
+    st.render(cards, (id, out) => {
+      const f = sim.fighters[id]!;
+      const key = `${f.name}|${f.color}|${out}`;
+      let svg = this.portraitKeys.get(key);
+      if (!svg) this.portraitKeys.set(key, (svg = portraitSvg(f.look, out ? "ko" : "fight", "tiny")));
+      return svg;
+    });
+    const seat = st.details.seat;
+    const f = sim.fighters[seat];
+    if (f && st.detailsOpen && this.decisions[seat]) st.renderDetails(f.name, f.color, modelBadgeHtml(this.seatLabels()[seat]!, "sm"), detailRows(this.plans.detailsOf(seat, this.match, this.shown, this.decisions)));
+    else st.renderDetails("", 0, "", []);
+  }
+
   // ------------------------------------------------------------- events
 
   /** every sim event of the fight on screen (#104: the embed bridge forwards rule and knockout events to the page) */
@@ -507,9 +583,23 @@ export class Game {
     }
     if (e.type === "ko") {
       queueMicrotask(() => this.renderCamBar());
-      this.hitPause = Math.max(this.hitPause, 0.14);
-      if (!this.videoMode) this.slow = SLOW_TIME;
       const f = this.shown.sim.fighters[e.fighter]!;
+      // #204: a knockout has weight: hit-stop, slow motion, a burst where the fighter left, a plate that says who is out
+      const plate = koPlate(e, this.match.names, this.shown.sim.fighters.map((x) => x.alive));
+      // only while the round is open: once one fighter is left the round is decided, and what happens to the winner
+      // after that (the zone, a late blast, the afterglow) is no knockout: no plate, no slow motion, its card stays lit
+      const open = (this.flow.beat.kind === "go" || this.flow.beat.kind === "fight") && !this.decided;
+      if (open) {
+        this.hitPause = Math.max(this.hitPause, KO_HIT_STOP);
+        if (this.koFull) this.slow = this.slowTotal = plate.final ? SLOW_TIME_FINAL : SLOW_TIME;
+        const at = this.scene.screenOf(e.x, e.y);
+        const inset = this.strip.visible ? stripLayout(this.scene.W, this.scene.H).height : 0;
+        if (at) this.strip.knockout(this.koFull ? plate : null, f.color, at.x, at.y, this.scene.W, this.scene.H, inset, this.clock);
+        if (plate.final) {
+          const w = this.shown.sim.fighters.find((x) => x.alive && x.id !== e.fighter);
+          if (w) this.decided = { id: w.id, hp: w.hp };
+        }
+      } else this.hitPause = Math.max(this.hitPause, 0.14);
       const p = e.cause === "ringout" ? { x: Math.max(-28, Math.min(28, e.x)), y: Math.max(-2, e.y) } : { x: e.x, y: e.y };
       if (!f.removed || e.cause === "ringout") this.scene.koPunch(p.x, p.y);
       this.moments.push({ time: this.clock, kind: e.cause === "ringout" ? "ringout" : "ko", weight: e.cause === "ringout" ? 10 : 8 });
@@ -532,7 +622,7 @@ export class Game {
     } else {
       let scale = 1;
       if (this.slow > 0) {
-        const u = 1 - this.slow / SLOW_TIME;
+        const u = 1 - this.slow / this.slowTotal;
         scale = 0.16 + 0.84 * u * u * u;
         this.slow -= dt;
       }
@@ -586,14 +676,10 @@ export class Game {
         }
       }
     }
-    const callouts = this.plans.update(this.clock, beat.kind !== "fight" || this.slow > 0);
+    // #204: thoughts and rule tags are plan text: over the fight only while the DETAILS layer is open
+    const callouts = this.plans.update(this.clock, beat.kind !== "fight" || this.slow > 0 || !this.strip.detailsOpen);
     this.scene.setCallouts(callouts, this.clock);
-    if (beat.kind === "go" || beat.kind === "fight") this.plans.renderChips(this.hud.lineup, this.match, this.shown, this.decisions);
-    // #132: the callouts keep below the plan chips (measured only while one shows)
-    if (callouts.length) {
-      const chips = this.hud.lineup.classList.contains("fight") ? this.hud.lineup.getBoundingClientRect() : null;
-      this.scene.calloutTop = chips && chips.height > 0 ? Math.max(0, chips.bottom - this.scene.canvasTop()) : 0;
-    }
+    this.renderStrip();
 
     if (beat.kind === "entrance") this.updateEntrance();
     if (beat.kind === "dialogue") {
