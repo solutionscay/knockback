@@ -73,3 +73,8 @@ export function winLine(i: { wins: readonly number[]; winner: number; rounds: nu
 export function pointsLine(wins: number, kos: number, points: { win: number; ko: number }): string {
   return [wins ? `${wins} ROUND${wins > 1 ? "S" : ""} +${wins * points.win}` : "", kos ? `${kos} KO +${kos * points.ko}` : ""].filter(Boolean).join(" · ");
 }
+
+/** The win screen's scoreboard order (#216): the match winner first, then the others in the session ranking's order. */
+export function winnerFirst(ranking: readonly number[], winner: number): number[] {
+  return ranking.includes(winner) ? [winner, ...ranking.filter((id) => id !== winner)] : [...ranking];
+}
