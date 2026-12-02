@@ -13,7 +13,19 @@ export const STRIP = {
   gap: 1.5,
   /** the portrait is taller than the card: it stands this far over the strip's top edge */
   portraitRise: 2.6,
+  /**
+   * #210: a screen this narrow or narrower (px: a phone upright, the site's stage on a phone) gets the compact strip.
+   * A card is then under 150 px wide: the name goes above the portrait and the number, and the strip is at least
+   * `compactHeight` px tall so both rows fit. style.css has the same two numbers (`@media (max-width: 640px)`).
+   */
+  compactWidth: 640,
+  compactHeight: 46,
+  /** the letters a compact card's name row has room for */
+  compactName: 10,
 } as const;
+
+/** True on a screen that gets the compact strip (#210). */
+export const stripCompact = (W: number): boolean => W <= STRIP.compactWidth;
 
 /** One HUD unit in px (the same rule as style.css `--u: min(1vh, 0.9vw)`). */
 export const hudUnit = (W: number, H: number): number => Math.min(H / 100, (W * 0.9) / 100);
@@ -27,16 +39,19 @@ export interface StripLayout {
   top: number;
   /** each card's left edge and width (px), in seat order */
   cards: { x: number; w: number }[];
+  /** the narrow-screen layout: the name above the portrait and the number */
+  compact: boolean;
 }
 
 /** Where the strip and its `n` cards sit on a W x H screen. The cards share the width evenly and never overlap. */
 export function stripLayout(W: number, H: number, n = 4): StripLayout {
   const u = hudUnit(W, H);
-  const height = Math.round(STRIP.height * u);
+  const compact = stripCompact(W);
+  const height = Math.round(compact ? Math.max(STRIP.height * u, STRIP.compactHeight) : STRIP.height * u);
   const pad = STRIP.pad * u;
   const gap = STRIP.gap * u;
   const w = Math.max(0, (W - 2 * pad - (n - 1) * gap) / Math.max(1, n));
-  return { u, height, top: H - height, cards: Array.from({ length: n }, (_, i) => ({ x: pad + i * (w + gap), w })) };
+  return { u, height, top: H - height, cards: Array.from({ length: n }, (_, i) => ({ x: pad + i * (w + gap), w })), compact };
 }
 
 /**
@@ -54,6 +69,22 @@ export function damagePct(hp: number, maxHp: number): number {
  * portrait and a two-digit number, so a longer name is set smaller instead of being cut ("POPN…").
  */
 export const nameScale = (name: string): number => Math.max(0.55, Math.min(1, 5.2 / Math.max(1, name.length)));
+
+/**
+ * A name cut to at most `max` letters for a narrow card (#210). A name that fits stays whole. A longer one is cut at
+ * its last break (space, hyphen, underscore, dot) when that keeps at least 4 letters, else after `max - 1` letters;
+ * the cut shows as "…", so "Sprocketeer-9000" reads "SPROCKETE…" and "Claude-Haiku-Bot" reads "CLAUDE…".
+ */
+export function shortName(name: string, max: number = STRIP.compactName): string {
+  const n = name.trim();
+  if (n.length <= max) return n;
+  const head = n.slice(0, Math.max(1, max - 1));
+  const cut = Math.max(head.lastIndexOf(" "), head.lastIndexOf("-"), head.lastIndexOf("_"), head.lastIndexOf("."));
+  return `${(cut >= 4 ? head.slice(0, cut) : head).replace(/[\s\-_.]+$/, "")}…`;
+}
+
+/** A compact card's name size, as a share of the full size: up to 6 letters at full size, 10 letters at the smallest. */
+export const compactNameScale = (name: string): number => Math.max(0.62, Math.min(1, 6.2 / Math.max(1, name.length)));
 
 export type DamageTone = "ok" | "hurt" | "danger";
 /** The number's colour: white, then amber from 40, then red from 70. */

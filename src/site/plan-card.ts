@@ -8,7 +8,7 @@
  *   Anyone hits me → take cover
  *   0:22 → Pickle · “Pickle is burning”  the last change and its why
  *
- * It renders into the plan slot (`#plan-slot`, the simplified pages' PLAN_SLOT): under the seat row on a phone, on the
+ * It renders into the plan slot (`#plan-slot`, the simplified pages' PLAN_SLOT): under the line of who plays on a phone, on the
  * arena's right edge on a wide screen (style.css).
  */
 import { modelOf } from "../stats/models";
@@ -74,8 +74,8 @@ export class PlanCard {
       if (e.button !== 0) return;
       const t = e.target as HTMLElement;
       if (t.closest("a, button")) return;
-      const seat = t.closest(".seat");
-      if (seat?.parentElement) this.toggle([...seat.parentElement.children].indexOf(seat));
+      const seat = Number(t.closest<HTMLElement>(".seat[data-seat]")?.dataset.seat ?? -1);
+      if (seat >= 0) this.toggle(seat);
     });
   }
 

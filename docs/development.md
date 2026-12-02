@@ -20,7 +20,7 @@ digging punches. Ring-outs come from the gap, the level's edges and the zone.
 The fighters are plush bots rendered in Blender (#85, sprite sheets per build in `src/viewer/art/plush`, drawn by
 `src/viewer/plush-bot.ts`). Their LED visor faces are drawn in code (`src/art/bot.ts`) and show morale (cocky,
 confident, rattled, furious, desperate) and events (hit, stunned, knocked out, win); the same drawing makes the
-dialogue-card portraits (as SVG).
+dialogue-card portraits (as SVG). A portrait drawn large (the round card) takes bigger parts (#210: `src/viewer/art/plush/portrait-hd`, made by `tools/art/render-portrait.sh`; `portraitDetail` in `src/art/portrait.ts` picks by size and pixel ratio).
 
 1. **Level card**, then each fighter's **intro line** on a round card (#205): the portrait at the height of the screen, the
    name, the mood, one line, the model badge and the round pips. `D` or the PLAN AND RULES chip opens the fighter's
@@ -44,7 +44,7 @@ bun run dev --host 0.0.0.0     # also on the LAN (prints the LAN URLs)
 Camera: **View all** (everyone on screen) is the default; `A` = Auto (frames the
 busiest action), `V` = View all, `1`-`4` = follow a fighter, or use the camera
 bar (bottom-left; top-left during a fight). During a fight the HUD is a strip along the bottom (#204): one card per fighter with its
-portrait, its name and one big number, the damage it took this round (100 minus its health in percent). `D` or the
+portrait, its name and one big number, the damage it took this round (100 minus its health in percent). Its model badge is under the name. On a screen up to 640 px wide (#210) the strip is compact: a short name above the portrait and the number. `D` or the
 DETAILS chip opens the plan text for one fighter (build, plan, target, weapon, weapon wishes, rules); `←` `→` or a tap on a
 card picks the fighter. Rule tags, plan thoughts and weapon names show over the fight only while DETAILS is open. URL options: `?seed=123` picks a match. The next match starts by itself a few
 seconds after the celebrate screen; `?hold` waits for the Next match button

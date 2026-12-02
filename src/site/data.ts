@@ -276,6 +276,16 @@ export function joinSnippet(tab: JoinTab, mcp: string, key: string): string {
   }
 }
 
+/**
+ * A snippet in the parts a narrow screen shows one per line (#210): a one-line command breaks before the server
+ * address and before `--header`, so the address is readable without a sideways scroll. The parts joined with one
+ * space are the snippet again (the Copy button copies the one-line command). A snippet with its own lines (the
+ * Codex config, the JSON) is one part.
+ */
+export function snippetParts(text: string): string[] {
+  return text.includes("\n") ? [text] : text.split(/ (?='https?:|--header )/);
+}
+
 /** The MCP URL: GET /api/join's `mcp` (the server's public URL, #22), else this server's /mcp. */
 export function mcpUrlFrom(join: unknown, origin: string): string {
   const j = (join && typeof join === "object" ? join : {}) as Record<string, unknown>;

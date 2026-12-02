@@ -14,7 +14,8 @@ test("the strip: 126 px high at 1080p, four cards side by side inside the screen
   for (const [W, H] of SIZES) {
     const l = stripLayout(W, H);
     expect(l.u).toBeCloseTo(hudUnit(W, H));
-    expect(l.height).toBe(Math.round(STRIP.height * l.u));
+    // #210: a narrow screen's strip is at least STRIP.compactHeight px (the name sits above the number there)
+    expect(l.height).toBe(Math.round(l.compact ? Math.max(STRIP.height * l.u, STRIP.compactHeight) : STRIP.height * l.u));
     expect(l.top).toBe(H - l.height);
     expect(l.cards).toHaveLength(4);
     expect(l.cards[0]!.x).toBeGreaterThanOrEqual(0);

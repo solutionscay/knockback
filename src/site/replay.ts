@@ -38,7 +38,7 @@ export async function replayPage(root: HTMLElement, id: string) {
         <div class="wbar"><span class="meta">Replay${when ? ` · ${when}` : ""}</span></div>
         <div class="stage" id="r-stage"><div class="seeking" id="r-seek" hidden>Rewinding…</div></div>
         ${html`<div class="scrub" id="r-scrub"><button class="play" id="r-play" type="button" aria-label="Pause">❚❚</button><div class="track" id="r-track" role="slider" aria-label="Replay position" tabindex="0"></div><span class="tm" id="r-tm"></span><div class="speed"><button type="button" data-speed="1" aria-pressed="true">1×</button><button type="button" data-speed="2" aria-pressed="false">2×</button></div></div>`}
-        <div class="seatrow" id="r-seats"></div>
+        <div class="wholine" id="r-seats"></div>
         ${raw(PLAN_SLOT)}
         <div id="r-facts"></div>
       </div>

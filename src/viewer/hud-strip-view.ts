@@ -6,7 +6,7 @@
  * that steps frames (bun run teaser) draws them exactly as a live viewer sees them.
  */
 import { esc, hex } from "../html";
-import { burstAt, detailsAfter, koAnim, nameScale, starPoints, type DetailRow, type DetailsState, type KoPlate, type StripCard } from "./hud-strip";
+import { burstAt, compactNameScale, detailsAfter, koAnim, nameScale, shortName, starPoints, STRIP, type DetailRow, type DetailsState, type KoPlate, type StripCard } from "./hud-strip";
 
 const KO_LIFE = 1.9;
 const KO_LIFE_FINAL = 2.6;
@@ -91,25 +91,35 @@ export class HudStripView {
     this.ko.innerHTML = "";
   }
 
-  /** The cards (rewritten only when one changes). `portrait(id, out)`: the fighter's plush head as SVG. */
-  render(cards: readonly StripCard[], portrait: (id: number, out: boolean) => string) {
+  /**
+   * The cards (rewritten only when one changes). `portrait(id, out)`: the fighter's plush head as SVG.
+   * `compact`: the narrow-screen card (#210: a short name above the portrait and the number). `badge(id)`: the
+   * fighter's model badge (HTML, already escaped), under the name on a wide card.
+   */
+  render(cards: readonly StripCard[], portrait: (id: number, out: boolean) => string, compact = false, badge: (id: number) => string = () => "") {
     if (this.strip.children.length !== cards.length) {
       this.strip.innerHTML = cards.map((c) => `<div class="card" data-seat="${c.id}"></div>`).join("");
       this.cardKeys = cards.map(() => "");
     }
+    this.strip.classList.toggle("compact", compact);
     cards.forEach((c, i) => {
       const sel = this.detailsOpen && this.details.seat === c.id;
-      const key = `${c.name}|${c.color}|${c.out}|${c.pct}|${c.pips?.map((p) => (p ? 1 : 0)).join("") ?? "-"}|${sel}`;
+      const mb = compact ? "" : badge(c.id);
+      const head = `${c.name}|${c.color}|${c.out}|${compact}|${mb}`;
+      const key = `${head}|${c.pct}|${c.pips?.map((p) => (p ? 1 : 0)).join("") ?? "-"}|${sel}`;
       if (this.cardKeys[i] === key) return;
-      const fresh = this.cardKeys[i]!.split("|").slice(0, 3).join("|") !== `${c.name}|${c.color}|${c.out}`;
+      const fresh = this.cardKeys[i]!.split("|").slice(0, 5).join("|") !== head;
       this.cardKeys[i] = key;
       const el = this.strip.children[i] as HTMLElement;
       el.className = `card${c.out ? " out" : ""}${sel ? " sel" : ""}`;
       el.style.setProperty("--c", hex(c.color));
       const pips = c.pips ? `<span class="pips">${c.pips.map((on) => `<b class="${on ? "on" : ""}"></b>`).join("")}<em>ROUNDS</em></span>` : "";
       const num = c.out ? `<div class="num out">OUT</div>` : `<div class="num ${c.tone}">${c.pct}<i>%</i></div>`;
+      // a compact card: the name above the rest, cut to the letters it has room for (fewer next to the round pips)
+      const name = compact ? shortName(c.name, c.pips ? STRIP.compactName - 3 : STRIP.compactName) : c.name;
+      const k = compact ? compactNameScale(name) : nameScale(name);
       // the portrait is the costly part (an SVG with its own filter): kept while only the number changes
-      if (fresh || !el.querySelector(".pt")) el.innerHTML = `<div class="pt">${portrait(c.id, c.out)}</div><div class="who"><span class="nm" style="--k:${nameScale(c.name).toFixed(3)}">${esc(c.name.toUpperCase())}</span>${pips}</div>${num}`;
+      if (fresh || !el.querySelector(".pt")) el.innerHTML = `<div class="pt">${portrait(c.id, c.out)}</div><div class="who"><span class="nm" style="--k:${k.toFixed(3)}" title="${esc(c.name)}">${esc(name.toUpperCase())}</span>${mb ? `<span class="mb">${mb}</span>` : ""}${pips}</div>${num}`;
       else {
         el.querySelector(".num")!.outerHTML = num;
         const p = el.querySelector(".pips");
