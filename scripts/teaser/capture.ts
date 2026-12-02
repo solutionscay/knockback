@@ -49,13 +49,19 @@ export function launch(gpu: GpuBackend): Promise<Browser> {
   return launchViewerBrowser(gpu, ["--autoplay-policy=no-user-gesture-required"]);
 }
 
+/** Extra viewer parameters for every page this run opens ("&ko=lite": the montage's light knockout, #204). */
+let viewerQuery = "";
+export function setViewerQuery(q: string) {
+  viewerQuery = q.replace(/[^\w&=-]/g, "");
+}
+
 async function openPage(browser: Browser, base: string, w: number, h: number): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   // KB_VIEWER_QUERY adds viewer parameters to the page URL (e.g. KB_VIEWER_QUERY='&cam=all')
   const extra = (process.env.KB_VIEWER_QUERY ?? "").replace(/[^\w&=-]/g, "");
-  await page.goto(`${base}/?record=/records/match.json&capture&video&sounds=off${extra}`);
+  await page.goto(`${base}/?record=/records/match.json&capture&video&sounds=off${viewerQuery}${extra}`);
   await page.waitForFunction(() => (window as unknown as { __kb?: { ready: boolean } }).__kb?.ready, null, { timeout: 60000 });
   if (errors.length) throw new Error(`viewer error: ${errors[0]}`);
   if (await page.$("#refused")) throw new Error("the viewer refused this record (not a match record)");

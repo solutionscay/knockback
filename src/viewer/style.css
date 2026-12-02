@@ -982,92 +982,13 @@ body.capture #controls {
 }
 
 /* ---------------------------------------------------------- plan chips in the fight (#10, #11) */
-#lineup.fight {
-  left: calc(1.6 * var(--u));
-  right: calc(1.6 * var(--u));
-  top: calc(1.4 * var(--u));
-  transform: none;
-  justify-content: space-between;
-  pointer-events: none;
-}
-#lineup.fight .chip {
-  opacity: 1;
-  transform: none;
-  padding: calc(0.35 * var(--u)) calc(1.2 * var(--u)) calc(0.35 * var(--u)) calc(0.5 * var(--u));
-  font-size: max(calc(1.7 * var(--u)), 11px);
-  background: rgba(7, 8, 13, 0.72);
-  pointer-events: auto;
-}
-#lineup.fight .chip:nth-child(2) {
-  margin-right: auto;
-}
-#lineup.fight .chip:nth-child(3) {
-  margin-left: auto;
-}
-#lineup.fight .chip svg {
-  width: calc(2.8 * var(--u));
-  height: calc(3.3 * var(--u));
-}
+
 #lineup .chip .nm {
   display: flex;
   flex-direction: column;
   line-height: 1.15;
 }
-#lineup .chip .plan {
-  display: none;
-  font-style: normal;
-  font-size: max(calc(1.45 * var(--u)), 11px);
-  color: #e6e9f2;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-#lineup.fight .chip .plan {
-  display: block;
-}
-#lineup .chip .plan b {
-  font-weight: 800;
-  color: var(--c);
-}
-#lineup .chip .plan i {
-  font-style: normal;
-  opacity: 0.5;
-  margin: 0 calc(0.5 * var(--u));
-}
-#lineup .chip .plan .rule {
-  color: #ffd27a;
-}
-#lineup .chip .plan .out {
-  opacity: 0.6;
-}
-/* ammo (#95): the weapon in hand and its rounds left, on the badge row (right); red when low, dim bare-handed */
-#lineup .chip .slot {
-  display: none;
-  font-style: normal;
-  font-size: max(calc(1.45 * var(--u)), 11px);
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-#lineup.fight .chip .slot {
-  display: block;
-  grid-area: a;
-  justify-self: end;
-  align-self: center;
-}
-#lineup .chip .slot .ammo {
-  color: #ffd84a;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-#lineup .chip .slot .ammo b {
-  font-size: 1.15em;
-}
-#lineup .chip .slot .ammo.low {
-  color: #ff5a4a;
-}
-#lineup .chip .slot .ammo.none {
-  color: #9aa4bd;
-  font-weight: 600;
-}
+
 /* autopilot (#22): the agent dropped, the house bot drives */
 #lineup .chip .plan .autopilot,
 #celebrate .autopilot {
@@ -1154,54 +1075,10 @@ body.capture #controls {
   width: max-content;
   max-width: calc(100vw - calc(3.2 * var(--u)));
 }
-#lineup.fight {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, max-content)) minmax(var(--clock-lane), 1fr) repeat(2, minmax(0, max-content));
-  gap: var(--u);
-  transition: opacity 0.4s;
-  animation: chips-in 0.3s ease-out;
-}
+
 @keyframes chips-in {
   from {
     opacity: 0;
-  }
-}
-#lineup.fight .chip:nth-child(2),
-#lineup.fight .chip:nth-child(3) {
-  margin: 0;
-}
-#lineup.fight .chip:nth-child(3) {
-  grid-column: 4;
-}
-#lineup.fight .chip {
-  min-width: 0;
-  font-size: max(calc(1.7 * var(--u)), 11px);
-}
-#lineup.fight .chip svg {
-  flex: none;
-}
-#lineup.fight .chip .nm {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-#lineup.fight .chip .plan {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: max(calc(1.45 * var(--u)), 11px);
-}
-#lineup.fight.out {
-  transform: translateY(-calc(6 * var(--u)));
-}
-@media (max-aspect-ratio: 1/1) {
-  #lineup.fight {
-    /* the clock box ends at about calc(9.5 * var(--u)), or lower on a phone, where its text has a px floor (#132) */
-    top: max(calc(11 * var(--u)), 50px);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #lineup.fight .chip:nth-child(3) {
-    grid-column: auto;
   }
 }
 
@@ -1221,39 +1098,11 @@ body.capture #controls {
 #lineup:not(.fight) .chip .kb-mb {
   --mb-fs: max(calc(1.8 * var(--u)), 12px);
 }
-#lineup.fight .chip {
-  /* two chips per side must stay clear of the round clock in the middle */
-  max-width: calc(50vw - calc(17 * var(--u)));
-  min-width: 0;
-}
+
 /* #132: each item has a cell of its own, so nothing prints over its neighbour. Before, the weapon shared a shrinking
    column with the badge's row and its nowrap text ran left over the badge ("HOUSE BOTSTS", "HOUROCKET 4/8"). A wide
    chip: the badge; the name and the weapon; the build and the plan. Only the plan (and a long model name) is cut. */
-#lineup.fight .chip .nm {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
-  grid-template-areas: "b b b" "f . a" "k p p";
-  column-gap: calc(0.7 * var(--u));
-  row-gap: calc(0.3 * var(--u));
-  min-width: 0;
-}
-#lineup.fight .chip .kb-mb {
-  grid-area: b;
-  justify-self: start;
-  min-width: 0; /* a long model name is cut in its cell (#132) instead of running past the chip's edge */
-  box-sizing: border-box;
-}
-#lineup.fight .chip .fn {
-  grid-area: f;
-  font-weight: 800;
-  font-size: max(calc(1.45 * var(--u)), 11px);
-  align-self: center;
-}
-#lineup.fight .chip .plan {
-  grid-area: p;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
+
 #callout .rmodel {
   display: block;
   margin: calc(0.4 * var(--u)) 0 calc(0.8 * var(--u));
@@ -1761,16 +1610,12 @@ body.embed:has(#celebrate.show) #lineup {
   :root {
     --clock-lane: max(calc(48 * var(--u)), 200px);
   }
-  #lineup.fight .chip {
-    max-width: calc(50vw - max(calc(24 * var(--u)), 100px));
-  }
+  
   /* the site's stage shows only the time (no round label, no pips): a narrower lane */
   body.embed {
     --clock-lane: max(calc(30 * var(--u)), 76px);
   }
-  body.embed #lineup.fight .chip {
-    max-width: calc(50vw - max(calc(17 * var(--u)), 40px));
-  }
+  
   /* on the site's stage the page shows the round above the stage */
   body.embed #clock .r {
     display: none;
@@ -1906,36 +1751,15 @@ body.embed:has(#celebrate.show) #lineup {
   white-space: nowrap;
   color: var(--a, #c9ccd6);
 }
-#lineup.fight .chip .bld {
-  grid-area: k;
-  align-self: center;
-}
+
 /* phones (portrait): the chips sit under the round clock here, so the landscape cap that keeps them clear of it does
    not apply: each takes its half of the width */
-@media (max-aspect-ratio: 1/1) {
-  #lineup.fight .chip {
-    max-width: none;
-  }
-}
+
 /* narrow chips (#132: a phone either way up, a tablet): the badge, the build and the weapon each take a row (each is
    about as wide as the chip); the name shares its row with the plan */
-@media (max-width: 1200px), (max-height: 500px), (max-aspect-ratio: 1/1) {
-  #lineup.fight .chip .nm {
-    grid-template-columns: max-content minmax(0, 1fr);
-    grid-template-areas: "b b" "f p" "k k" "a a";
-  }
-  #lineup.fight .chip .slot {
-    justify-self: start;
-  }
-}
+
 /* the site's stage hides the name and the badge: the weapon on the right, then the build and the plan */
-body.embed #lineup.fight .chip .nm {
-  grid-template-columns: max-content minmax(0, 1fr);
-  grid-template-areas: "a a" "k p";
-}
-body.embed #lineup.fight .chip .slot {
-  justify-self: end;
-}
+
 #dialogue .plan b.bld {
   display: inline-flex;
   align-items: baseline;
@@ -1959,49 +1783,316 @@ body.embed #lineup.fight .chip .slot {
 /* the site's stage on a phone (about 360 px wide): four chips in one row get some 66 px each and cut their text.
    Compact chips instead: two on each side of the clock, one above the other; the portrait, the weapon and its ammo,
    and the build (the plan line is left out) */
-@media (max-width: 520px) and (min-aspect-ratio: 1/1) {
-  body.embed #lineup.fight {
-    grid-template-columns: minmax(0, 1fr) var(--clock-lane) minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    row-gap: 4px;
-    column-gap: 4px;
-  }
-  body.embed #lineup.fight .chip {
-    grid-column: 1;
-    justify-self: start;
-    max-width: 100%;
-    padding: 2px 8px 2px 3px;
-    gap: 4px;
-  }
-  body.embed #lineup.fight .chip:nth-child(2) {
-    grid-row: 2;
-  }
-  body.embed #lineup.fight .chip:nth-child(3),
-  body.embed #lineup.fight .chip:nth-child(4) {
-    grid-column: 3;
-    justify-self: end;
-  }
-  body.embed #lineup.fight .chip:nth-child(3) {
-    grid-row: 1;
-  }
-  body.embed #lineup.fight .chip:nth-child(4) {
-    grid-row: 2;
-  }
-  body.embed #lineup.fight .chip svg {
-    width: 16px;
-    height: 19px;
-  }
-  body.embed #lineup.fight .chip .nm {
-    grid-template-columns: auto;
-    grid-template-areas: "a" "k";
-    row-gap: 1px;
-    overflow: visible;
-  }
-  body.embed #lineup.fight .chip .slot {
-    justify-self: start;
-    font-size: 11px;
-  }
-  body.embed #lineup.fight .chip .plan {
+
+/* ---------------------------------------------------------- the in-round HUD (#204): fighter strip, DETAILS, knockout */
+/* sizes match hud-strip.ts STRIP (the camera keeps the strip's height clear under the lowest fighter) */
+#strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(11.67 * var(--u));
+  box-sizing: border-box;
+  display: flex;
+  gap: calc(1.5 * var(--u));
+  padding: 0 calc(2.2 * var(--u));
+  background: linear-gradient(to top, rgba(7, 8, 13, 0.96), rgba(7, 8, 13, 0.82));
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+#strip.show {
+  pointer-events: auto;
+}
+#strip .card {
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--u));
+  margin-top: calc(1.1 * var(--u));
+  padding-right: calc(1.6 * var(--u));
+  background: #141724;
+  border-bottom: calc(0.45 * var(--u)) solid var(--c);
+  border-radius: calc(0.9 * var(--u)) calc(0.9 * var(--u)) 0 0;
+  cursor: pointer;
+}
+#strip .card.sel {
+  background: #1d2133;
+  box-shadow: inset 0 0 0 calc(0.25 * var(--u)) var(--c);
+}
+#strip .pt {
+  flex: none;
+  align-self: flex-end;
+  width: calc(10.4 * var(--u));
+  height: calc(11.6 * var(--u));
+  margin-left: calc(0.9 * var(--u));
+  box-sizing: border-box;
+  border: calc(0.3 * var(--u)) solid var(--c);
+  border-bottom: 0;
+  border-radius: calc(1.1 * var(--u)) calc(1.1 * var(--u)) 0 0;
+  background: color-mix(in srgb, var(--c) 30%, #10121c);
+  overflow: hidden;
+}
+#strip .pt svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#strip .who {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.5 * var(--u));
+}
+#strip .nm {
+  color: var(--c);
+  font-size: max(calc(3.3 * var(--k, 1) * var(--u)), 9px);
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 calc(0.3 * var(--u)) 0 var(--shadow);
+}
+#strip .pips {
+  display: flex;
+  align-items: center;
+  gap: calc(0.5 * var(--u));
+}
+#strip .pips b {
+  width: calc(1.5 * var(--u));
+  height: calc(1.5 * var(--u));
+  box-sizing: border-box;
+  border: calc(0.28 * var(--u)) solid var(--c);
+  border-radius: calc(0.3 * var(--u));
+}
+#strip .pips b.on {
+  background: var(--c);
+}
+#strip .pips em {
+  font-style: normal;
+  font-size: max(calc(1.15 * var(--u)), 9px);
+  letter-spacing: 0.14em;
+  color: #8a90a6;
+  margin-left: calc(0.3 * var(--u));
+}
+#strip .num {
+  flex: none;
+  font-size: max(calc(6.6 * var(--u)), 18px);
+  line-height: 1;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 calc(0.4 * var(--u)) 0 var(--shadow);
+}
+#strip .num i {
+  font-style: normal;
+  font-size: 0.42em;
+  vertical-align: top;
+  margin-left: 0.08em;
+}
+#strip .num.hurt {
+  color: #ffd23f;
+}
+#strip .num.danger {
+  color: #ff4d5e;
+}
+#strip .num.out {
+  font-size: max(calc(4.6 * var(--u)), 14px);
+  color: #8a8f9f;
+}
+#strip .card.out {
+  border-bottom-color: #4a4e5c;
+}
+#strip .card.out .pt,
+#strip .card.out .who {
+  filter: grayscale(0.85) brightness(0.62);
+}
+#strip .card.out .pt {
+  border-color: #4a4e5c;
+}
+
+/* the DETAILS chip (top right) and the panel above the open fighter's card */
+#details-chip {
+  position: absolute;
+  top: calc(2.2 * var(--u));
+  right: calc(2.2 * var(--u));
+}
+#details-chip.show {
+  pointer-events: auto;
+}
+#details-chip button {
+  font: inherit;
+  font-size: max(calc(1.5 * var(--u)), 11px);
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  background: rgba(7, 8, 13, 0.6);
+  border: calc(0.2 * var(--u)) solid rgba(255, 255, 255, 0.35);
+  border-radius: calc(0.6 * var(--u));
+  padding: calc(0.7 * var(--u)) calc(1.3 * var(--u));
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(0.7 * var(--u));
+}
+#details-chip button:hover,
+body:has(#details.show) #details-chip button {
+  background: #f4f1ea;
+  color: #0b0d14;
+  border-color: #f4f1ea;
+}
+#details-chip i {
+  font-style: normal;
+  display: inline-grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  border: 0.14em solid currentColor;
+  border-radius: 50%;
+  font-size: 0.8em;
+  letter-spacing: 0;
+  text-transform: none;
+}
+body.video #details-chip,
+body.video #details {
+  display: none !important;
+}
+#details {
+  position: absolute;
+  bottom: calc(15.4 * var(--u));
+  left: clamp(calc(23 * var(--u)), calc(var(--at, 0.5) * 100%), calc(100% - 23 * var(--u)));
+  transform: translateX(-50%);
+  width: min(calc(46 * var(--u)), 94vw);
+  box-sizing: border-box;
+  padding: calc(1.6 * var(--u)) calc(2 * var(--u));
+  background: rgba(10, 12, 20, 0.95);
+  border: calc(0.3 * var(--u)) solid var(--c);
+  border-radius: calc(1 * var(--u));
+  box-shadow: 0 calc(0.8 * var(--u)) calc(2.4 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+#details.show {
+  pointer-events: auto;
+  cursor: pointer;
+}
+#details .dh {
+  display: flex;
+  align-items: center;
+  gap: calc(1 * var(--u));
+  margin-bottom: calc(0.8 * var(--u));
+  font-size: max(calc(1.5 * var(--u)), 11px);
+  letter-spacing: 0.16em;
+  color: #9aa0b6;
+}
+#details .dh b {
+  color: var(--c);
+  font-size: max(calc(1.9 * var(--u)), 12px);
+}
+#details .df {
+  margin-top: calc(0.9 * var(--u));
+  padding-top: calc(0.8 * var(--u));
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: max(calc(1.1 * var(--u)), 9px);
+  letter-spacing: 0.16em;
+  color: #7c8298;
+  text-align: right;
+}
+#details .dr {
+  display: flex;
+  align-items: baseline;
+  gap: calc(1.6 * var(--u));
+  padding: calc(0.75 * var(--u)) 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+#details .dr span {
+  flex: none;
+  width: calc(8.5 * var(--u));
+  font-size: max(calc(1.3 * var(--u)), 10px);
+  letter-spacing: 0.16em;
+  color: #9aa0b6;
+}
+#details .dr b {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+  font-size: max(calc(1.9 * var(--u)), 12px);
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  color: #fff;
+}
+#details .dr.accent b {
+  color: #ffb347;
+}
+#details .dr.rule b {
+  color: #7dffa0;
+}
+#details .dr.low b {
+  color: #ff6a7d;
+}
+#details .dr.dim b {
+  color: #9aa0b6;
+}
+
+/* the knockout: a vignette, a burst where the fighter left the screen, the plate (sized from the game clock, hud-strip-view.ts) */
+#ko {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#ko .vig {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(4, 5, 10, 0.72) 100%);
+}
+#ko .burst {
+  position: absolute;
+  overflow: visible;
+  filter: drop-shadow(0 0 calc(1.2 * var(--u)) rgba(0, 0, 0, 0.5));
+}
+#ko .plate {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.2 * var(--u));
+  white-space: nowrap;
+}
+#ko .plate b {
+  display: block;
+  padding: calc(0.4 * var(--u)) calc(3.4 * var(--u)) calc(0.8 * var(--u));
+  font-size: calc(13 * var(--u));
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: #0b0d14;
+  border: calc(0.55 * var(--u)) solid var(--c);
+  border-radius: calc(0.6 * var(--u));
+  text-shadow: calc(0.7 * var(--u)) calc(0.7 * var(--u)) 0 var(--c);
+  box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.55);
+}
+#ko .plate.final b {
+  font-size: calc(15 * var(--u));
+}
+#ko .plate span {
+  display: block;
+  padding: calc(0.5 * var(--u)) calc(1.8 * var(--u));
+  font-size: max(calc(3.4 * var(--u)), 12px);
+  letter-spacing: 0.1em;
+  color: #0b0d14;
+  background: var(--c);
+  border-radius: calc(0.4 * var(--u));
+}
+/* a small screen (the viewer in a phone-sized frame): the pips without their label */
+@media (max-height: 520px), (max-width: 760px) {
+  #strip .pips em {
     display: none;
   }
+}
+/* the camera bar and the corner buttons keep out of the strip: they move to the top corners while it shows */
+body:has(#strip.show) #cam {
+  bottom: auto;
+  top: calc(2 * var(--u));
+}
+body:has(#strip.show) #controls {
+  bottom: auto;
+  top: calc(7.4 * var(--u));
 }

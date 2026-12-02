@@ -89,6 +89,8 @@ export function renderCamBar(el: HTMLElement, m: CamMode, sim?: Sim) {
 }
 
 export function pipsHtml(match: Match, size: "small" | "big"): string {
+  // #204: round pips only count rounds: a one-round match (every Arena round) has none
+  if (match.ruleset.round.maxRounds <= 1) return "";
   const pips = match.identities.map((c, i) => {
     const w = match.wins[i]!;
     const dots = Array.from({ length: match.ruleset.round.winsToTake }, (_, k) => `<b class="${k < w ? "on" : ""}"></b>`).join("");
@@ -220,7 +222,8 @@ export function renderDialogueLine(el: HTMLElement, line: string, elapsed: numbe
 export function renderRoundClock(el: HTMLElement, match: Match, tick: number) {
   const left = Math.max(0, (match.ruleset.round.fightTicks - tick) / TICK_RATE);
   const round = match.ruleset.round.maxRounds > 1 ? `<span class="r">ROUND ${match.round}</span>` : "";
-  const txt = `${round}${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}${pipsHtml(match, "small")}`;
+  // #204: the round pips are on the fighters' cards (the bottom strip), not under the clock
+  const txt = `${round}${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}`;
   if (el.innerHTML !== txt) el.innerHTML = txt;
   el.className = left < 10 ? "show low" : "show";
 }

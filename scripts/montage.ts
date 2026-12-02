@@ -20,7 +20,8 @@ import { buildChipText, buildProblem, type Build } from "../src/sim/build";
 import { crossfade, END_FADE_S, SR, segmentSound, XF_S, type Stereo } from "./montage/audio";
 import { bursts, cropLeft, cutFrames, describe, montageOrder, pickCuts, type Burst } from "./montage/cuts";
 import { MONTAGE_USAGE, parseMontageArgs, type MontageOptions } from "./montage/options";
-import { captureFrames, launch, planCaption, scanTimeline, serveViewer, type CaptureResult, END_TEXT, END_TITLE } from "./teaser/capture";
+import { captureFrames, launch, planCaption, scanTimeline, serveViewer, setViewerQuery, type CaptureResult, END_TEXT, END_TITLE } from "./teaser/capture";
+import { stripLayout } from "../src/viewer/hud-strip";
 import { webglRenderer } from "./viewer-browser";
 import { MAX_720_BYTES, ffmpeg, fitKbps } from "./teaser/media";
 import { OptionError } from "./video-options";
@@ -30,10 +31,14 @@ import { newestRecords, matchFacts, type MatchFacts } from "./teaser/source";
 
 const FPS = 60;
 const TITLE_S = 2.5;
-/** the landscape capture; the vertical cut is a 9:16 window of it around the action (below the HUD chips), scaled to fill 1080x1920 */
+/** the landscape capture; the vertical cut is a 9:16 window of it around the action (above the HUD strip, #204), scaled to fill 1080x1920 */
 const L = { w: 1920, h: 1080 };
 const V = { w: 1080, h: 1920 };
-const CROP = { top: 96, h: L.h - 96, w: Math.round(((L.h - 96) * V.w) / V.h) };
+const STRIP_H = stripLayout(L.w, L.h).height;
+const CROP = { top: 0, h: L.h - STRIP_H, w: Math.round(((L.h - STRIP_H) * V.w) / V.h) };
+// #204: a montage's knockouts are the light ones (hit-stop and the burst; no slow motion, no plate): a cut is 2 to 4 s
+// long, and the vertical cut would crop a plate
+setViewerQuery("&ko=lite");
 
 type Rec = MatchRecord & { labels?: string[] };
 
@@ -287,7 +292,7 @@ writeFileSync(
     "|---|---|---|---|---|---|",
     ...rows,
     "",
-    `The vertical cut crops each fight shot (${CROP.w} px of the 1920 px frame, below the HUD chips) around the action, scaled to fill the frame; the cards and the title card are captured in a portrait frame. Sound: each shot's own game sound, ${Math.round(XF_S * 1000)} ms crossfades at the cuts, a ${END_FADE_S} s fade-out under the title. Peak ${(20 * Math.log10(peak || 1e-9)).toFixed(1)} dBFS.`,
+    `The vertical cut crops each fight shot (${CROP.w} px of the 1920 px frame, above the fighter strip) around the action, scaled to fill the frame; the cards and the title card are captured in a portrait frame. Sound: each shot's own game sound, ${Math.round(XF_S * 1000)} ms crossfades at the cuts, a ${END_FADE_S} s fade-out under the title. Peak ${(20 * Math.log10(peak || 1e-9)).toFixed(1)} dBFS.`,
     "",
     "## Records",
     "",

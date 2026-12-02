@@ -20,7 +20,7 @@ for (const [w, h] of sizes) {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
   const errs: string[] = [];
   page.on("pageerror", (e) => errs.push(String(e.message)));
-  await page.goto(`http://localhost:5173/?record=${encodeURIComponent(rec)}&capture`);
+  await page.goto(`http://localhost:5173/?record=${encodeURIComponent(rec)}&capture&details`);
   await page.waitForFunction(() => (window as any).__kb?.ready, null, { timeout: 60000 });
   const adv = (sec: number) => page.evaluate((n) => (window as any).__kb.advance(1 / 30, n), Math.round(sec * 30));
   const st = () => page.evaluate(() => (window as any).__kb.state());
@@ -38,13 +38,13 @@ for (const [w, h] of sizes) {
       await adv(0.25);
       await shot("thought");
       got.add("thought");
-      report.push(`${h}p thought: ${JSON.stringify((await co()).visible)} chips ${JSON.stringify(await page.evaluate(() => (window as any).__kb.planChips()))}`);
+      report.push(`${h}p thought: ${JSON.stringify((await co()).visible)} chips ${JSON.stringify(await page.evaluate(() => (window as any).__kb.strip()))}`);
     }
     if (s.beat === "fight" && !got.has("rule") && kinds.includes("rule")) {
       await adv(0.2);
       await shot("rule-tag");
       got.add("rule");
-      report.push(`${h}p rule tag: ${JSON.stringify((await co()).visible)} chips ${JSON.stringify(await page.evaluate(() => (window as any).__kb.planChips()))}`);
+      report.push(`${h}p rule tag: ${JSON.stringify((await co()).visible)} chips ${JSON.stringify(await page.evaluate(() => (window as any).__kb.strip()))}`);
     }
     if (s.beat === "fight" && !got.has("two") && c.visible.length === 2) {
       await shot("two-callouts");
