@@ -23,13 +23,14 @@ import { sanitizeDecision, sanitizePlanUpdate } from "./sanitize";
 import type { PlanUpdate } from "../sim/fight";
 import { Scene } from "./scene";
 import type { CamMode } from "./scene-camera";
-import { hideControl, showControl, hideEntranceBanner, renderEntrance, showEntranceBanner, celebrateHtml, dialogueHtml, loadCamera, loadTally, pipsHtml, recapHtml, renderCamBar, renderDialogueLine, renderRoundClock, restart, saveCamera, saveTally, type Hud } from "./game-hud";
+import { hideControl, showControl, hideEntranceBanner, renderEntrance, showEntranceBanner, celebrateHtml, dialogueHtml, dialogueFacts, loadCamera, loadTally, pipsHtml, recapHtml, renderCamBar, renderDialogueLine, renderRoundClock, restart, saveCamera, saveTally, type Hud } from "./game-hud";
 import { GamePlans } from "./game-plans";
 import { ensureModelBadgeCss, modelBadgeHtml } from "./model-badge";
 import { AutopilotTrack, sanitizeControl, sanitizeOne, type ControlView } from "./autopilot";
 import { portraitSvg } from "../art/portrait";
 import { detailRows, koPlate, stripCards, stripLayout, type StripFighter } from "./hud-strip";
 import { HudStripView } from "./hud-strip-view";
+import { FACTS_HOLD_S } from "./round-card";
 
 const SLOW_TIME = 1.6;
 /** #204: the knockout that ends the round gets a longer slow motion, and every knockout a clear hit-stop */
@@ -164,11 +165,27 @@ export class Game {
 
   /** Key D or the chip: open or close the DETAILS layer; a number: open it for that fighter; ±1: the next fighter. */
   toggleDetails(seat?: number) {
+    // on the round card (#205) key D opens the card's own panel: the plan and the rules of the fighter on the card
+    if (this.flow?.beat.kind === "dialogue") {
+      if (this.strip.detailsAllowed) this.setCardFacts(!this.cardFacts);
+      return;
+    }
     this.strip.act(seat === undefined ? { kind: "toggle" } : { kind: "tap", seat });
   }
 
   stepDetails(by: 1 | -1) {
     this.strip.act({ kind: "step", by });
+  }
+
+  /** The round card's plan-and-rules panel (#205): open or closed; it stays as set from card to card. */
+  cardFacts = false;
+  /** seconds the open panel has held this card (the card waits while a viewer reads, up to FACTS_HOLD_S) */
+  private factsHeld = 0;
+  /** false in a capture (stills, videos): frames are stepped, a card never waits */
+  factsHold = true;
+  setCardFacts(on: boolean) {
+    this.cardFacts = on && this.strip.detailsAllowed;
+    if (this.flow?.beat.kind === "dialogue") this.hud.dialogue.classList.toggle("facts", this.cardFacts);
   }
 
   /** Open the layer from the start (?details, ?details=2: capture scripts and stills). */
@@ -413,8 +430,17 @@ export class Game {
         this.scene.camera.focus = this.videoMode ? null : { id: b.fighter, offsetX: 0.22, heightM: 8.5 };
         this.scene.blam(b.fighter);
         h.lineup.querySelector(`[data-id="${b.fighter}"]`)?.classList.add("in");
-        h.dialogue.innerHTML = dialogueHtml(this.match, this.decisions[b.fighter]!, this.seatLabels()[b.fighter]!, b);
-        restart(h.dialogue, "show");
+        h.dialogue.innerHTML = dialogueHtml(this.match, dialogueFacts(this.match, this.decisions[b.fighter]!, b), this.seatLabels()[b.fighter]!, b);
+        restart(h.dialogue, this.cardFacts ? "show facts" : "show");
+        this.factsHeld = 0;
+        h.dialogue.querySelector(".more")?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.toggleDetails();
+        });
+        h.dialogue.querySelector(".facts")?.addEventListener("click", (e) => {
+          e.stopPropagation();
+          this.toggleDetails();
+        });
         h.dialogue.querySelector(".skip")?.addEventListener("click", (e) => {
           e.stopPropagation();
           this.skipDialogue();
@@ -629,7 +655,10 @@ export class Game {
       simDt = dt * scale;
     }
 
-    this.flow.update(dt, this.shown.over);
+    // an open plan-and-rules panel holds its card while the viewer reads (never in a capture: the panel is closed there)
+    const reading = this.flow.beat.kind === "dialogue" && this.cardFacts && this.factsHold && this.factsHeld < FACTS_HOLD_S;
+    if (reading) this.factsHeld += dt;
+    this.flow.update(reading ? 0 : dt, this.shown.over);
     const beat = this.flow.beat;
     // the round on screen: during a round end the next round may already be prepared (match.round is one ahead)
     const onScreen = beat.kind === "roundEnd" || beat.kind === "celebrate" ? this.match.results.length : this.match.round;

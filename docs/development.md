@@ -22,7 +22,10 @@ The fighters are plush bots rendered in Blender (#85, sprite sheets per build in
 confident, rattled, furious, desperate) and events (hit, stunned, knocked out, win); the same drawing makes the
 dialogue-card portraits (as SVG).
 
-1. **Level card**, then each fighter's **intro line** in an RPG dialogue frame.
+1. **Level card**, then each fighter's **intro line** on a round card (#205): the portrait at the height of the screen, the
+   name, the mood, one line, the model badge and the round pips. `D` or the PLAN AND RULES chip opens the fighter's
+   build, plan, target, weapon wishes and rules (and holds the card for up to 12 s); the replay page lists the same
+   facts for each fighter for each round. `?facts` opens the panel from the start (stills: `bun scripts/card-shots.ts`).
 2. **3, 2, 1, FIGHT!** One continuous round; the safe zone pushes everyone together.
 3. **Round result**, then **between-round dialogue**: each fighter reacts to what
    happened and picks a strategy for the next round. Level and health reset; morale carries over.

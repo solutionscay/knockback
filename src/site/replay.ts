@@ -11,6 +11,7 @@ import { cap, clock, posAtTime, timeOfPos, timeline, type MatchInfo, type Report
 import { $, getJson, html, mount, raw } from "./dom";
 import { PlanCard } from "./plan-card";
 import { when as dateOf } from "./replays";
+import { roundFactsHtml, roundPanels } from "./round-facts";
 import { PLAN_SLOT, renderSeats } from "./seats";
 import { Stage } from "./stage";
 import type { Identity } from "../sim/identity";
@@ -39,6 +40,7 @@ export async function replayPage(root: HTMLElement, id: string) {
         ${html`<div class="scrub" id="r-scrub"><button class="play" id="r-play" type="button" aria-label="Pause">❚❚</button><div class="track" id="r-track" role="slider" aria-label="Replay position" tabindex="0"></div><span class="tm" id="r-tm"></span><div class="speed"><button type="button" data-speed="1" aria-pressed="true">1×</button><button type="button" data-speed="2" aria-pressed="false">2×</button></div></div>`}
         <div class="seatrow" id="r-seats"></div>
         ${raw(PLAN_SLOT)}
+        <div id="r-facts"></div>
       </div>
     </div>`,
   );
@@ -71,8 +73,13 @@ export async function replayPage(root: HTMLElement, id: string) {
   plan.ids = ids;
   plan.book.names = names;
   plan.book.labels = labels;
+  // the plans, round by round (#205): what the round card no longer shows; the summaries come with the report
+  let summaries: (Record<string, string | undefined> | undefined)[] = [];
+  const renderFacts = () => mount($("#r-facts")!, roundFactsHtml(roundPanels(plan!.book.rounds, names, summaries), ids));
   void getJson<unknown>(record).then((r) => {
-    if (r.ok) plan!.book.record(r.data);
+    if (!r.ok) return;
+    plan!.book.record(r.data);
+    renderFacts();
   });
 
   const rep = await getJson<{ rounds: ReportRound[] }>(`/api/matches/${encodeURIComponent(id)}/report`);
@@ -80,6 +87,8 @@ export async function replayPage(root: HTMLElement, id: string) {
     $("#r-tm")!.textContent = rep.status === 429 ? "Too many replays loaded at once; reload for the scrubber." : "No timeline for this match.";
     return;
   }
+  summaries = rep.data.rounds.map((x) => x.result?.summary);
+  renderFacts();
   tl = timeline(rep.data.rounds, names);
   const track = $("#r-track")!;
   let lastLabeled = -1e9;

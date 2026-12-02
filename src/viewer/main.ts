@@ -110,6 +110,9 @@ const video = capture && params.has("video");
 game.koFull = params.get("ko") !== "lite";
 // ?details or ?details=<seat 1-4>: the DETAILS layer open from the start (stills, capture scripts)
 if (params.has("details") && !video) game.openDetails(Math.max(0, Math.min(3, (Number(params.get("details")) || 1) - 1)));
+// a capture steps frames: an open plan-and-rules panel never holds its card there. ?facts opens the panel (stills)
+game.factsHold = !capture;
+if (params.has("facts") && !video) game.setCardFacts(true);
 if (video) {
   enableVideoMode();
   game.videoMode = true;

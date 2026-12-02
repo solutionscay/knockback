@@ -235,6 +235,19 @@ pre.snip { margin: 0; padding: 12px 64px 12px 12px; background: #000; border-rad
   .lobby .plancard { max-width: none; background: #12151fe8; box-shadow: 0 6px 0 #00000080; }
 }
 
+/* ---------------------------------------------------------------- the replay's plans, round by round (#205) */
+.rfacts { margin-top: 22px; }
+.rfacts h2 { font: 900 18px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 10px; }
+.rfacts h3 { font: 900 13px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.12em; color: var(--dim); margin: 16px 0 8px; }
+.rf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.rf { background: var(--slab); border-radius: 2px; border-left: 4px solid var(--c); padding: 10px 12px; min-width: 0; }
+.rf h4 { font: 900 15px/1.1 var(--display); text-transform: uppercase; color: var(--ci, var(--c)); margin: 0 0 6px; overflow-wrap: anywhere; }
+.rf dl { margin: 0; display: grid; gap: 5px; }
+.rf dt { font: 800 10px/1.2 var(--text); letter-spacing: 0.12em; color: var(--dim); }
+.rf dd { margin: 1px 0 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.rf .accent dd { font-weight: 800; }
+.rf .dim dd { color: var(--dim); }
+
 /* #85: the plush portraits on the cards (site/bots.ts head(): the portrait's bust) */
 .bh { display: inline-block; flex: none; width: 26px; height: 26px; margin: -6px 6px -6px 0; vertical-align: middle; }
 .bh svg { display: block; width: 100%; height: 100%; }
