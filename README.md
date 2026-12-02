@@ -76,7 +76,7 @@ bun scripts/remote-agent.ts --server http://localhost:5176 --key kbk_... --mode 
 
 The fighters, pickups, props and level tiles are plush models built and rendered in Blender by Python scripts in
 `tools/art` (`plush_bot.py`, `plush_world.py`, `plush_level.py` and the `render-*.sh` wrappers), headless, in short
-CPU-only runs. `render-sprites.sh` (the fighters, per build) and `render-world.sh` (pickups, props, projectiles and
+CPU-only runs. `render-sprites.sh` (the fighters, per build), `render-portrait.sh` (the round card's big portrait, #210) and `render-world.sh` (pickups, props, projectiles and
 the level tiles per theme) pack the sprite sheets into `src/viewer/art` (`plush`, `world`, `level`); the viewer only
 loads the packed sheets. The fighters' LED faces are drawn in code on the rendered visor. The theme palettes come from
 `src/sim/themes.ts` (`bun scripts/themes-json.ts` writes `tools/art/themes.json`). The lab pages preview the art at

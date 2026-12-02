@@ -16,7 +16,8 @@ import { bestRule, type KoEvent, type RuleFiring } from "./callouts";
 import { esc, hex } from "../html";
 import { portraitSvg } from "../art/portrait";
 import { modelBadgeHtml } from "./model-badge";
-import { cardFacts, cardFoot, cardNameScale } from "./round-card";
+import { cardFacts, cardFoot, cardNameEms, cardNameScale } from "./round-card";
+import { sizedPortrait } from "./portrait-pick";
 import type { DetailRow } from "./hud-strip";
 import type { CamMode } from "./scene-camera";
 
@@ -143,8 +144,9 @@ export function dialogueFacts(match: Match, decision: Decision, b: Extract<Beat,
  * The round card (#205): the fighter's portrait at the height of the screen on a panel in its colour, its name, its
  * mood, one line, the model badge and (in a match with more than one round) the round pips. The plan and the rules
  * are behind the chip (key D): `facts`. `label`: who plays this fighter ("claude/haiku", "house"): the model badge.
+ * `height`: the card's height (CSS px): the portrait takes the big parts when it is drawn large (#210).
  */
-export function dialogueHtml(match: Match, facts: readonly DetailRow[], label: string | null, b: Extract<Beat, { kind: "dialogue" }>): string {
+export function dialogueHtml(match: Match, facts: readonly DetailRow[], label: string | null, b: Extract<Beat, { kind: "dialogue" }>, height = 1080): string {
   const c = match.identities[b.fighter]!;
   const m = match.morale[b.fighter]!;
   const meta = match.record.rounds[b.round - 1]?.meta?.[b.fighter];
@@ -153,18 +155,17 @@ export function dialogueHtml(match: Match, facts: readonly DetailRow[], label: s
   const foot = cardFoot(b.round, match.ruleset.round, match.wins[b.fighter] ?? 0);
   return `
       <div class="rc" style="--c:${hex(c.color)}">
-        <div class="side"><div class="portrait${intro ? " boot" : ""}">${portraitSvg(c, m.state)}${intro ? `<i class="bootscan"></i><em class="bootlabel">ONLINE</em>` : ""}</div></div>
+        <div class="side"><div class="portrait${intro ? " boot" : ""}">${sizedPortrait(c, m.state, "full", height)}${intro ? `<i class="bootscan"></i><em class="bootlabel">ONLINE</em>` : ""}</div></div>
         <div class="body">
           <span class="mood" style="--m:${MOOD_COLOR[m.state]}">${MOOD_LABEL[m.state]}</span>
-          <div class="name" style="--k:${cardNameScale(c.name).toFixed(3)}">${esc(c.name.toUpperCase())}</div>
+          <div class="name" style="--k:${cardNameScale(c.name).toFixed(3)};--w:${cardNameEms(c.name)}">${esc(c.name.toUpperCase())}</div>
           <div class="who">${badge}</div>
           <div class="line"><span class="typed"></span><span class="caret"></span></div>
         </div>
         <div class="foot">${foot ? `<span class="next">${foot.next}</span><span class="pips">${foot.pips.map((on) => `<b class="${on ? "on" : ""}"></b>`).join("")}</span>` : ""}</div>
-        <button type="button" class="more" title="This fighter's plan and rules (D)"><i>i</i>PLAN AND RULES · D</button>
+        <button type="button" class="more" title="This fighter's plan and rules (D)"><i>i</i>PLAN<span> AND RULES · D</span></button>
         <div class="facts"><div class="dh"><b>${esc(c.name.toUpperCase())}</b><span>${intro ? "PLAN AND RULES" : `PLAN AND RULES · ROUND ${b.round}`}</span></div>${facts.map((r) => `<div class="dr${r.tone ? ` ${r.tone}` : ""}"><span>${esc(r.k)}</span><b>${esc(r.v)}</b></div>`).join("")}<div class="df">D CLOSES</div></div>
-        <button type="button" class="skip" title="Skip the dialogue">SKIP ▸▸</button>
-        <div class="hint">SPACE ▸</div>
+        <div class="ctl"><button type="button" class="skip" title="Skip the dialogue">SKIP ▸▸</button><div class="hint">SPACE ▸</div></div>
       </div>`;
 }
 

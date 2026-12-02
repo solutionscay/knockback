@@ -11,6 +11,7 @@ import { Game } from "./game";
 import { liveStreamUrl } from "./live-url";
 import { enableVideoMode, setVideoCaption, setVideoTag, TimelineLog, type Timeline } from "./video";
 import { sanitizeEntrances, sanitizeIdentities, sanitizeRecord, sanitizeRuleset, sanitizeSouls, sanitizeSuitUp } from "./sanitize";
+import { portraitSettle } from "./portrait-pick";
 import { EmbedBridge, posOfBeat } from "./embed";
 
 declare global {
@@ -259,7 +260,7 @@ if (capture) {
       if (render) app.renderer.render(app.stage);
     },
     async settle() {
-      const art = await Promise.all([plushSettle(), levelSettle()]); // fighter sheets and the theme's terrain
+      const art = await Promise.all([plushSettle(), levelSettle(), portraitSettle()]); // fighter sheets, the theme's terrain, the cards' big portraits
       if (!art.some(Boolean)) return false;
       game.update(0); // place the sprites that just arrived (no time passes)
       app.renderer.render(app.stage);

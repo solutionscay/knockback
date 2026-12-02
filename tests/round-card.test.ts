@@ -96,7 +96,8 @@ test("the card's markup: portrait, name, mood, line, badge, pips and the chip; t
   expect(card).toContain("<svg");
   expect(card).toContain("ROUND 1 NEXT");
   expect(card.match(/<span class="pips">(.*?)<\/span>/)![1]!.split("<b").length - 1).toBe(m.ruleset.round.winsToTake);
-  expect(card).toContain("PLAN AND RULES · D");
+  // #210: the chip's text in two parts (a small card shows "PLAN" only)
+  expect(card).toContain("PLAN<span> AND RULES · D</span>");
   // nothing else on the card itself: the plan text is in the panel
   for (const word of ["WANTS", "TARGET", "BUILD", "RULES<", "LAST ROUND"]) expect(card).not.toContain(word);
   const panel = html.slice(html.indexOf('<div class="facts">'));

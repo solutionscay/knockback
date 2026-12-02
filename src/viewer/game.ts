@@ -27,8 +27,8 @@ import { hideControl, showControl, hideEntranceBanner, renderEntrance, showEntra
 import { GamePlans } from "./game-plans";
 import { ensureModelBadgeCss, modelBadgeHtml } from "./model-badge";
 import { AutopilotTrack, sanitizeControl, sanitizeOne, type ControlView } from "./autopilot";
-import { portraitSvg } from "../art/portrait";
-import { detailRows, koPlate, stripCards, stripLayout, type StripFighter } from "./hud-strip";
+import { sizedPortrait, warmPortraits } from "./portrait-pick";
+import { detailRows, koPlate, stripCards, stripLayout, stripPortraitHeight, type StripFighter } from "./hud-strip";
 import { HudStripView } from "./hud-strip-view";
 import { FACTS_HOLD_S } from "./round-card";
 
@@ -224,6 +224,7 @@ export class Game {
     this.endEntrance();
     // live: the server settled the identities (and how the seats suited up, #19): taken exactly as they are
     this.match = new Match(seed, { session: this.session, recorded: opts.recorded, ruleset: opts.ruleset, souls: opts.souls, ...(opts.identities ? { identities: opts.identities } : {}), ...(opts.suitUp ? { suitUp: opts.suitUp } : {}), ...(opts.entrances ? { entrances: opts.entrances } : {}) });
+    warmPortraits(this.match.identities); // the round cards' big portrait parts (#210), ahead of the first card
     this.ap.reset(sanitizeControl(opts.control, this.match.ruleset.round.maxRounds));
     this.match.onEvent = (e) => this.onEvent(e);
     this.labels = opts.labels ?? null;
@@ -430,7 +431,7 @@ export class Game {
         this.scene.camera.focus = this.videoMode ? null : { id: b.fighter, offsetX: 0.22, heightM: 8.5 };
         this.scene.blam(b.fighter);
         h.lineup.querySelector(`[data-id="${b.fighter}"]`)?.classList.add("in");
-        h.dialogue.innerHTML = dialogueHtml(this.match, dialogueFacts(this.match, this.decisions[b.fighter]!, b), this.seatLabels()[b.fighter]!, b);
+        h.dialogue.innerHTML = dialogueHtml(this.match, dialogueFacts(this.match, this.decisions[b.fighter]!, b), this.seatLabels()[b.fighter]!, b, this.scene.H);
         restart(h.dialogue, this.cardFacts ? "show facts" : "show");
         this.factsHeld = 0;
         h.dialogue.querySelector(".more")?.addEventListener("click", (e) => {
@@ -554,7 +555,8 @@ export class Game {
   private renderStrip() {
     const st = this.strip;
     st.update(this.clock);
-    this.scene.camera.bottomInset = st.visible ? stripLayout(this.scene.W, this.scene.H).height : 0;
+    const lay = stripLayout(this.scene.W, this.scene.H);
+    this.scene.camera.bottomInset = st.visible ? lay.height : 0;
     if (!st.visible) return;
     const sim = this.shown.sim;
     const r = this.match.ruleset.round;
@@ -563,13 +565,21 @@ export class Game {
     const d = this.decided;
     const fighters: StripFighter[] = sim.fighters.map((f) => ({ id: f.id, name: f.name, color: f.color, maxHp: f.maxHp, hp: d?.id === f.id ? d.hp : f.hp, alive: d ? d.id === f.id : f.alive }));
     const cards = stripCards(fighters, { wins: this.match.wins, winsToTake: r.winsToTake, maxRounds: r.maxRounds });
-    st.render(cards, (id, out) => {
-      const f = sim.fighters[id]!;
-      const key = `${f.name}|${f.color}|${out}`;
-      let svg = this.portraitKeys.get(key);
-      if (!svg) this.portraitKeys.set(key, (svg = portraitSvg(f.look, out ? "ko" : "fight", "tiny")));
-      return svg;
-    });
+    // the portrait's box (style.css #strip .pt): the big parts on a screen where the small ones would look soft (#210)
+    const ptH = stripPortraitHeight(this.scene.W, this.scene.H);
+    const labels = this.seatLabels();
+    st.render(
+      cards,
+      (id, out) => {
+        const f = sim.fighters[id]!;
+        const key = `${f.name}|${f.color}|${out}|${Math.round(ptH)}`;
+        let svg = this.portraitKeys.get(key);
+        if (!svg) this.portraitKeys.set(key, (svg = sizedPortrait(f.look, out ? "ko" : "fight", "tiny", ptH)));
+        return svg;
+      },
+      lay.compact,
+      (id) => modelBadgeHtml(labels[id] ?? null, "xs"),
+    );
     const seat = st.details.seat;
     const f = sim.fighters[seat];
     if (f && st.detailsOpen && this.decisions[seat]) st.renderDetails(f.name, f.color, modelBadgeHtml(this.seatLabels()[seat]!, "sm"), detailRows(this.plans.detailsOf(seat, this.match, this.shown, this.decisions)));

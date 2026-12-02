@@ -1584,6 +1584,14 @@ body.embed:has(#celebrate.show) #lineup {
   text-overflow: ellipsis;
   text-shadow: 0 calc(0.3 * var(--u)) 0 var(--shadow);
 }
+/* the model badge under the name (#210: it was on the seat cards under the site's stage) */
+#strip .mb {
+  display: flex;
+  min-width: 0;
+}
+#strip .mb .kb-mb {
+  min-width: 0;
+}
 #strip .pips {
   display: flex;
   align-items: center;
@@ -1810,10 +1818,92 @@ body.video #details {
   background: var(--c);
   border-radius: calc(0.4 * var(--u));
 }
-/* a small screen (the viewer in a phone-sized frame): the pips without their label */
+/* a small screen (the viewer in a phone-sized frame): the pips without their label, no badge (DETAILS has it) */
 @media (max-height: 520px), (max-width: 760px) {
-  #strip .pips em {
+  #strip .pips em,
+  #strip .mb {
     display: none;
+  }
+}
+/* the compact strip (#210): a narrow screen (the site's stage on a phone) and every upright frame (a phone, a
+   1080x1920 video). A card is too narrow for a name next to the portrait and the number, so the name sits above
+   them, and the strip is at least 46 px tall. The same rule as hud-strip.ts stripCompact and STRIP.compactHeight. */
+@media (max-width: 640px), (max-aspect-ratio: 1/1) {
+  #strip {
+    height: max(calc(11.67 * var(--u)), 46px);
+    gap: calc(1.5 * var(--u));
+    padding: 0 calc(2.2 * var(--u));
+  }
+  #strip .card {
+    display: grid;
+    grid-template: "who who" auto "pt num" 1fr / auto 1fr;
+    align-items: end;
+    gap: 0 max(3px, calc(0.8 * var(--u)));
+    margin-top: max(3px, calc(0.8 * var(--u)));
+    padding: max(2px, calc(0.5 * var(--u))) max(3px, calc(0.9 * var(--u))) 0;
+    border-bottom-width: max(3px, calc(0.45 * var(--u)));
+    border-radius: max(4px, calc(0.9 * var(--u))) max(4px, calc(0.9 * var(--u))) 0 0;
+  }
+  #strip .who {
+    grid-area: who;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+  }
+  #strip .nm {
+    font-size: calc(max(10px, 2.4 * var(--u)) * var(--k, 1));
+    line-height: max(12px, calc(2.9 * var(--u)));
+    letter-spacing: 0.02em;
+    text-shadow: none;
+  }
+  #strip .pips {
+    flex: none;
+    gap: 2px;
+  }
+  #strip .pips b {
+    width: max(6px, calc(1.5 * var(--u)));
+    height: max(6px, calc(1.5 * var(--u)));
+    border-width: max(1px, calc(0.28 * var(--u)));
+    border-radius: 1px;
+  }
+  #strip .pt {
+    grid-area: pt;
+    width: max(27px, calc(7 * var(--u)));
+    height: max(27px, calc(7 * var(--u)));
+    margin-left: 0;
+    border-width: max(1px, calc(0.3 * var(--u)));
+    border-radius: max(4px, calc(1 * var(--u))) max(4px, calc(1 * var(--u))) 0 0;
+  }
+  #strip .num {
+    grid-area: num;
+    justify-self: end;
+    align-self: center;
+    font-size: max(19px, calc(5.2 * var(--u)));
+    text-shadow: 0 1px 0 var(--shadow);
+  }
+  #strip .num.out {
+    font-size: max(14px, calc(3.6 * var(--u)));
+  }
+  #strip .mb {
+    display: none;
+  }
+  /* the DETAILS panel stands on the taller strip */
+  #details {
+    bottom: calc(max(calc(11.67 * var(--u)), 46px) + 3.7 * var(--u));
+  }
+  /* the corner buttons (sound) go under the DETAILS chip: the chip's text has a px floor, so it is taller than its
+     HUD units say */
+  html body:has(#strip.show) #controls {
+    top: max(calc(2.2 * var(--u) + 34px), calc(7.4 * var(--u)));
+  }
+  /* the viewer alone on an upright phone: the camera bar lists the fighters too, so it takes its own row under the
+     clock and the chip, and the corner buttons the row under that */
+  html body:not(.embed):has(#strip.show) #cam {
+    top: max(calc(2.2 * var(--u) + 34px), calc(8 * var(--u)));
+  }
+  html body:not(.embed):has(#strip.show) #controls {
+    top: max(calc(2.2 * var(--u) + 90px), calc(14 * var(--u)));
   }
 }
 /* the camera bar and the corner buttons keep out of the strip: they move to the top corners while it shows */
@@ -1918,8 +2008,10 @@ body:has(#strip.show) #controls {
   color: #0b0d14;
   background: var(--m);
 }
+/* the name: as big as the card allows, and never wider than the room right of the portrait (#210: --w is the name's
+   width in em, round-card.ts cardNameEms; the same rule as cardNameSize) */
 #dialogue .name {
-  font-size: calc(22 * var(--u) * var(--k, 1));
+  font-size: min(calc(22 * var(--u) * var(--k, 1)), calc((55.5vw - 6 * var(--u)) / var(--w, 4)));
   line-height: 0.92;
   color: var(--c);
   text-shadow: calc(0.5 * var(--u)) calc(0.7 * var(--u)) 0 #000;
@@ -2014,9 +2106,18 @@ body:has(#strip.show) #controls {
   background: #f4f1ea;
   color: #0b0d14;
 }
-#dialogue .skip {
+/* SKIP with its key hint under it: one column, so they never overlap whatever their px floors make of them (#210) */
+#dialogue .ctl {
+  position: absolute;
   top: calc(3 * var(--u));
   right: calc(5 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(1 * var(--u));
+}
+#dialogue .skip {
+  position: static;
   font-size: max(calc(1.6 * var(--u)), 11px);
   padding: calc(0.7 * var(--u)) calc(1.4 * var(--u));
 }
@@ -2025,9 +2126,6 @@ body:has(#strip.show) #controls {
   background: rgba(255, 255, 255, 0.22);
 }
 #dialogue .hint {
-  position: absolute;
-  right: calc(5 * var(--u));
-  top: calc(8 * var(--u));
   font-size: max(calc(1.4 * var(--u)), 10px);
   letter-spacing: 0.24em;
   color: #9a978f;
@@ -2130,7 +2228,7 @@ body:has(#dialogue.show) #lineup {
     transform: none;
   }
   #dialogue .name {
-    font-size: calc(17 * var(--u) * var(--k, 1));
+    font-size: min(calc(17 * var(--u) * var(--k, 1)), calc((100vw - 10 * var(--u)) / var(--w, 4)));
   }
   #dialogue .foot {
     left: calc(5 * var(--u));
@@ -2159,5 +2257,66 @@ body.capture #dialogue .bootlabel {
 @media (max-height: 520px), (max-width: 760px) {
   #dialogue .foot {
     bottom: calc(15 * var(--u));
+  }
+}
+/* a small wide card (#210: the site's stage on a phone, a phone on its side). The text's px floors make it large
+   next to the card, so the words start at the top instead of the middle, the line takes the room it needs, and the
+   foot and the chip share the bottom row: the chip says PLAN only, and a touch screen has no SPACE key to hint at. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1), (max-width: 760px) and (min-aspect-ratio: 1/1) {
+  #dialogue .body {
+    top: calc(4 * var(--u));
+    right: calc(3 * var(--u));
+    transform: none;
+    gap: 5px;
+  }
+  #dialogue .mood {
+    font-size: 10px;
+    padding: 3px 7px;
+  }
+  #dialogue .who .kb-mb {
+    --mb-fs: 11px;
+  }
+  #dialogue .line {
+    margin-top: 2px;
+    min-height: 0;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  #dialogue .ctl {
+    top: calc(3 * var(--u));
+    right: calc(3 * var(--u));
+  }
+  #dialogue .skip {
+    min-height: 0;
+    padding: 6px 9px;
+  }
+  #dialogue .hint,
+  #dialogue .more span {
+    display: none;
+  }
+  #dialogue .foot {
+    bottom: calc(3 * var(--u) + 7px);
+    font-size: 10px;
+    gap: 6px;
+    letter-spacing: 0.14em;
+  }
+  #dialogue .foot .pips b {
+    width: 9px;
+    height: 9px;
+    border-width: 1.5px;
+  }
+  #dialogue .more {
+    right: calc(3 * var(--u));
+    bottom: calc(3 * var(--u));
+    padding: 6px 9px;
+  }
+  #dialogue .more i {
+    margin-right: 0.4em;
+  }
+  #dialogue .facts {
+    right: calc(3 * var(--u));
+    bottom: calc(3 * var(--u) + 34px);
+    max-height: 70%;
+    overflow: auto;
   }
 }

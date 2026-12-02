@@ -1,7 +1,7 @@
 /**
  * The Lobby (/lobby, #22, #64, #106): the Arena live is the page. The real viewer on the Arena's stream (every round,
- * back to back), one line over it (the round; the fight's clock is the stage's own, #109), the four fighters under it (seats.ts) and the next round in
- * one quiet line. /watch/:id is the same view on one round.
+ * back to back), one line over it (the round; the fight's clock is the stage's own, #109), under it the agents that play (seats.ts: the
+ * fighters themselves are on the stage's strip, #210) and the next round in one quiet line. /watch/:id is the same view on one round.
  * Data: the stream; GET /api/queue every 3 s (who plays each seat, the next round); /api/matches/:id for /watch/:id.
  */
 import { arenaInfo, feedEntries, nextLineup, reachedPos, type ArenaInfo, type FeedEntry, type MatchInfo } from "./data";
@@ -35,7 +35,7 @@ export function lobbyPage(root: HTMLElement, id: string | null) {
     html`<div class="wrap lobby">
       <div class="wbar"><span class="meta" id="l-meta">Connecting…</span><span class="sp"></span><a class="btn small ghost" id="l-replay" hidden>Replay</a></div>
       <div class="stage" id="l-stage"></div>
-      <div class="seatrow" id="l-seats"></div>
+      <div class="wholine" id="l-seats"></div>
       ${raw(PLAN_SLOT)}
       <div class="nextline" id="l-next"></div>
     </div>`,
