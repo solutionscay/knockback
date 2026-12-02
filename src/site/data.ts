@@ -40,7 +40,7 @@ export interface MatchInfo {
 export interface ReportRound {
   round: number;
   plans: { fighter: string; line: string; strategy: { stance?: string; target?: string; weapons?: string[] } }[];
-  result: { winner: string; reason: string; seconds: number; ticks?: number; knockouts: { victim: string; by: string | null; weapon: string; cause: string; tick?: number | null }[] } | null;
+  result: { winner: string; reason: string; seconds: number; ticks?: number; knockouts: { victim: string; by: string | null; weapon: string; cause: string; tick?: number | null }[]; /** one plain line per fighter name (#205: the replay page's round panels) */ summary?: Record<string, string | undefined> } | null;
 }
 
 // ------------------------------------------------------------------ formatting

@@ -683,19 +683,7 @@ body.capture #controls {
 }
 
 /* ---------------------------------------------------------- dialogue frame (RPG style, readable) */
-#dialogue {
-  /* the SKIP button's width: the name row (.who) leaves this much room on its right, so a long tag wraps instead of running under it */
-  --skip-w: max(calc(10.5 * var(--u)), 72px);
-  position: absolute;
-  left: 50%;
-  bottom: calc(7 * var(--u));
-  transform: translateX(-50%);
-  width: min(78vw, calc(150 * var(--u)));
-  pointer-events: auto;
-}
-#dialogue.show .panel {
-  animation: dlgin 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both;
-}
+
 @keyframes dlgin {
   from {
     transform: translateY(calc(6 * var(--u))) scale(0.96);
@@ -706,134 +694,8 @@ body.capture #controls {
     opacity: 1;
   }
 }
-#dialogue .panel {
-  position: relative;
-  display: grid;
-  grid-template-columns: calc(26 * var(--u)) 1fr;
-  gap: calc(3 * var(--u));
-  align-items: end;
-  min-height: calc(19 * var(--u));
-  padding: calc(2.6 * var(--u)) calc(4 * var(--u)) calc(2.6 * var(--u)) calc(2.4 * var(--u));
-  border-radius: calc(2 * var(--u));
-  background: rgba(10, 11, 18, 0.96);
-  border: calc(0.35 * var(--u)) solid rgba(255, 255, 255, 0.12);
-  border-left: calc(1.2 * var(--u)) solid var(--c);
-  box-shadow:
-    0 calc(2.4 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.6),
-    inset 0 0 0 calc(0.2 * var(--u)) rgba(0, 0, 0, 0.6);
-  cursor: pointer;
-}
-#dialogue .portrait {
-  align-self: end;
-  margin-top: -calc(14 * var(--u));
-}
-#dialogue .portrait svg {
-  width: calc(26 * var(--u));
-  height: calc(30 * var(--u));
-  filter: drop-shadow(0 var(--u) 0 rgba(0, 0, 0, 0.45));
-}
-#dialogue .who {
-  display: flex;
-  align-items: baseline;
-  gap: calc(1.6 * var(--u));
-  flex-wrap: wrap;
-  /* the SKIP button sits 1.8u from the panel's edge, inside its 4u padding: keep 1u clear of it */
-  padding-right: calc(var(--skip-w) - 1.2 * var(--u));
-}
+
 /* a flex item does not shrink below its text by default: the model badge may (its name ends in "…") and stays in the row */
-#dialogue .who .kb-mb {
-  min-width: 0;
-}
-#dialogue .name {
-  font-size: calc(6 * var(--u));
-  line-height: 1;
-  color: var(--c);
-  text-shadow: 0 calc(0.4 * var(--u)) 0 #000;
-}
-#dialogue .title {
-  font-size: max(calc(1.9 * var(--u)), 11px);
-  letter-spacing: 0.3em;
-  color: #c9c6be;
-}
-#dialogue .mood {
-  font-size: max(calc(1.6 * var(--u)), 11px);
-  letter-spacing: 0.18em;
-  padding: calc(0.4 * var(--u)) calc(1.1 * var(--u));
-  border-radius: 99px;
-  color: #0b0d14;
-  background: var(--m);
-}
-#dialogue .line {
-  margin-top: calc(1.4 * var(--u));
-  font-family: "Helvetica Neue", system-ui, sans-serif;
-  font-weight: 800;
-  font-size: max(calc(3.6 * var(--u)), 11px);
-  line-height: 1.3;
-  color: #fbf8f0;
-  min-height: calc(9.4 * var(--u));
-}
-#dialogue .line::before {
-  content: "“";
-  color: var(--c);
-}
-#dialogue .caret {
-  display: inline-block;
-  width: 0.45em;
-  height: 1em;
-  margin-left: 0.12em;
-  vertical-align: -0.12em;
-  background: var(--c);
-  animation: blink 0.5s steps(1) infinite;
-}
-#dialogue .plan {
-  margin-top: calc(1.4 * var(--u));
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(0.9 * var(--u));
-  align-items: center;
-  font-size: max(calc(1.5 * var(--u)), 11px);
-  letter-spacing: 0.12em;
-}
-#dialogue .plan .k {
-  color: #9a978f;
-  margin-right: calc(0.6 * var(--u));
-}
-#dialogue .plan b {
-  padding: calc(0.45 * var(--u)) calc(1.1 * var(--u));
-  border-radius: calc(0.8 * var(--u));
-  background: rgba(255, 255, 255, 0.08);
-  border: calc(0.2 * var(--u)) solid var(--c);
-  color: #f4f1ea;
-}
-#dialogue .skip {
-  position: absolute;
-  top: calc(1.6 * var(--u));
-  right: calc(1.8 * var(--u));
-  font: 800 max(calc(1.5 * var(--u)), 11px) system-ui, sans-serif;
-  letter-spacing: 0.12em;
-  color: #f4f1ea;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: calc(0.8 * var(--u));
-  box-sizing: border-box;
-  width: var(--skip-w);
-  padding: calc(0.6 * var(--u)) 0;
-  text-align: center;
-  white-space: nowrap;
-  cursor: pointer;
-}
-#dialogue .skip:hover {
-  background: rgba(255, 255, 255, 0.22);
-}
-#dialogue .hint {
-  position: absolute;
-  right: calc(2 * var(--u));
-  bottom: calc(1.4 * var(--u));
-  font: 800 max(calc(1.4 * var(--u)), 11px) system-ui, sans-serif;
-  letter-spacing: 0.2em;
-  color: #9a978f;
-  animation: blink 1s steps(1) infinite;
-}
 
 /* ---------------------------------------------------------- round pips */
 .pips {
@@ -918,25 +780,7 @@ body.capture #controls {
 }
 
 /* ---------------------------------------------------------- AI tags, round recap */
-#dialogue .ai {
-  font: 800 max(calc(1.5 * var(--u)), 11px) system-ui, sans-serif;
-  letter-spacing: 0.08em;
-  padding: calc(0.35 * var(--u)) var(--u);
-  border-radius: calc(0.7 * var(--u));
-  background: rgba(255, 255, 255, 0.1);
-  color: #d8d4ca;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-#dialogue .ai.bot {
-  color: #ffb0b8;
-  border-color: #ff5a6a;
-}
-#dialogue .stat {
-  margin-top: calc(0.9 * var(--u));
-  font: 700 max(calc(1.8 * var(--u)), 11px) "Helvetica Neue", system-ui, sans-serif;
-  color: #b9b5ab;
-  line-height: 1.3;
-}
+
 #callout .recap {
   display: inline-grid;
   margin-top: calc(1.4 * var(--u));
@@ -1027,27 +871,7 @@ body.capture #controls {
   opacity: 0.4;
 }
 /* dialogue card: rules and the reason */
-#dialogue .rules {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(0.6 * var(--u)) calc(1.4 * var(--u));
-  margin-top: calc(0.8 * var(--u));
-  font-size: max(calc(1.5 * var(--u)), 11px);
-  color: #cfd3df;
-}
-#dialogue .rules .k {
-  color: #8a90a2;
-  letter-spacing: 0.12em;
-}
-#dialogue .rules b {
-  color: var(--c);
-}
-#dialogue .why {
-  margin-top: calc(0.7 * var(--u));
-  font-size: max(calc(1.45 * var(--u)), 11px);
-  font-style: italic;
-  color: #9aa0b2;
-}
+
 #callout .recap .best {
   grid-column: 1 / -1;
   margin-top: calc(0.6 * var(--u));
@@ -1083,9 +907,7 @@ body.capture #controls {
 }
 
 /* ---------------------------------------------------------- model badges (model spotlight; the badge itself: model-badge.ts) */
-#dialogue .who .kb-mb {
-  align-self: center;
-}
+
 /* before the fight: name and badge side by side; in the fight: the badge on top, then name and plan (#10) */
 #lineup .chip .fn {
   color: var(--c);
@@ -1144,11 +966,6 @@ body.embed #callout .rmodel,
 body.embed #cam .lbl,
 body.embed #cam .sep,
 body.embed #cam button.f,
-body.embed #dialogue .mood,
-body.embed #dialogue .suit,
-body.embed #dialogue .stat,
-body.embed #dialogue .ai,
-body.embed #dialogue .rules:not(.next),
 body.embed #lineup .chip .fn,
 body.embed #lineup .chip .kb-mb,
 body.embed #clock .pips,
@@ -1492,9 +1309,6 @@ body.embed:has(#celebrate.show) #lineup {
 }
 
 /* ---------------------------------------------------------- suit up: the boot-up on the intro card (#19) */
-#dialogue .portrait.boot {
-  position: relative;
-}
 #dialogue .portrait.boot svg {
   animation: bootup 1.15s linear both;
 }
@@ -1546,19 +1360,7 @@ body.embed:has(#celebrate.show) #lineup {
   75% { opacity: 1; }
   100% { opacity: 0; }
 }
-#dialogue .who .suit {
-  align-self: center;
-  padding: calc(0.3 * var(--u)) calc(0.8 * var(--u));
-  border: 1px solid var(--c);
-  border-radius: 2px;
-  color: var(--c);
-  font: 800 max(calc(1.35 * var(--u)), 11px)/1.2 system-ui, sans-serif;
-  letter-spacing: 0.12em;
-}
-#dialogue .who .suit.random {
-  border-color: rgba(255, 255, 255, 0.35);
-  color: rgba(255, 255, 255, 0.6);
-}
+
 @media (prefers-reduced-motion: reduce) {
   #dialogue .portrait.boot svg, #dialogue .bootscan, #dialogue .bootlabel { animation: none; }
 }
@@ -1602,9 +1404,7 @@ body.embed:has(#celebrate.show) #lineup {
   #sound {
     margin-right: 0;
   }
-  #dialogue {
-    bottom: calc(2 * var(--u) + 48px);
-  }
+  
   /* the clock's text has a px floor: keep its lane at least that wide so the plan chips stay clear of it (#132: the
      clock is some 180 px wide on a phone sideways; a wider lane left the chips too narrow) */
   :root {
@@ -1638,28 +1438,12 @@ body.embed:has(#celebrate.show) #lineup {
   #controls {
     bottom: calc(2 * var(--u) + 48px);
   }
-  #dialogue {
-    bottom: calc(3 * var(--u) + 96px);
-    width: 94vw;
-  }
-  #dialogue .panel {
-    grid-template-columns: calc(18 * var(--u)) 1fr;
-    padding-right: calc(2.4 * var(--u));
-  }
-  #dialogue .portrait svg {
-    width: calc(18 * var(--u));
-    height: calc(21 * var(--u));
-  }
+  
+  
+  
   /* the name row is too narrow to share with SKIP: SKIP sits on the panel's top edge instead */
-  #dialogue .who {
-    padding-right: 0;
-  }
-  #dialogue .skip {
-    top: auto;
-    bottom: calc(100% + 6px);
-    right: 0;
-    background: rgba(10, 11, 18, 0.92);
-  }
+  
+  
   #celebrate .winner {
     left: 4vw;
     right: 4vw;
@@ -1705,41 +1489,6 @@ body.embed:has(#celebrate.show) #lineup {
 }
 /* a short stage (the site's stage on a phone): the dialogue drops the portrait and takes the stage's bottom; the
    camera bar and the sound button come back when it closes */
-@media (max-height: 320px) {
-  #dialogue {
-    bottom: calc(1.2 * var(--u));
-    width: 96vw;
-  }
-  body:has(#dialogue.show) #cam,
-  body:has(#dialogue.show) #controls {
-    display: none;
-  }
-  #dialogue .panel {
-    grid-template-columns: 1fr;
-    gap: 0;
-    min-height: 0;
-    padding: 8px 10px 10px;
-  }
-  #dialogue .portrait {
-    display: none;
-  }
-  #dialogue .who {
-    /* SKIP sits 4 px from the edge, the panel's padding is 10 px: keep 4 px clear of it */
-    padding-right: calc(var(--skip-w) - 2px);
-  }
-  #dialogue .skip {
-    top: 4px;
-    right: 4px;
-  }
-  #dialogue .line {
-    margin-top: 4px;
-    min-height: 0;
-  }
-  #dialogue .plan {
-    margin-top: 6px;
-    gap: 4px;
-  }
-}
 
 /* ---------------------------------------------------------- builds (#81): the card chip, the HUD tag (build-view.ts) */
 #lineup .chip .bld {
@@ -1759,26 +1508,6 @@ body.embed:has(#celebrate.show) #lineup {
    about as wide as the chip); the name shares its row with the plan */
 
 /* the site's stage hides the name and the badge: the weapon on the right, then the build and the plan */
-
-#dialogue .plan b.bld {
-  display: inline-flex;
-  align-items: baseline;
-  gap: calc(0.7 * var(--u));
-  border-color: rgba(255, 255, 255, 0.28);
-  white-space: nowrap;
-}
-#dialogue .plan b.bld em {
-  font-style: normal;
-  font-weight: 900;
-}
-#dialogue .plan b.bld span {
-  color: var(--a);
-  letter-spacing: 0.04em;
-}
-#dialogue .plan b.bld i {
-  font-style: normal;
-  opacity: 0.45;
-}
 
 /* the site's stage on a phone (about 360 px wide): four chips in one row get some 66 px each and cut their text.
    Compact chips instead: two on each side of the clock, one above the other; the portrait, the weapon and its ammo,
@@ -2095,4 +1824,340 @@ body:has(#strip.show) #cam {
 body:has(#strip.show) #controls {
   bottom: auto;
   top: calc(7.4 * var(--u));
+}
+
+/* ------------------------------------------------------------------ the round card (#205)
+   Before and between rounds: the fighter's portrait at the height of the screen on a panel in its colour, its name,
+   its mood, one line, the model badge and (in a match with more than one round) the round pips. The plan and the
+   rules are behind the chip (key D). */
+#dialogue {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#dialogue .rc {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: rgba(8, 9, 15, 0.88);
+}
+#dialogue.show .rc {
+  animation: rcin 0.22s ease-out both;
+}
+@keyframes rcin {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* the colour panel: a slanted right edge with a black band behind it */
+#dialogue .side {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 46%;
+  background: #05060a;
+  clip-path: polygon(0 0, 100% 0, 79% 100%, 0 100%);
+}
+#dialogue .side::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 calc(2.2 * var(--u)), transparent calc(2.2 * var(--u)) calc(4.4 * var(--u))),
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 88%, #fff), color-mix(in srgb, var(--c) 82%, #000));
+  clip-path: polygon(0 0, 97% 0, 76% 100%, 0 100%);
+}
+#dialogue.show .side {
+  animation: rcside 0.3s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+@keyframes rcside {
+  from {
+    transform: translateX(-12%);
+  }
+  to {
+    transform: none;
+  }
+}
+#dialogue .portrait {
+  position: absolute;
+  left: 0;
+  right: 16%;
+  top: 4%;
+  bottom: 3%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+#dialogue .portrait svg {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  filter: drop-shadow(0 calc(1.2 * var(--u)) 0 rgba(0, 0, 0, 0.35));
+}
+#dialogue .body {
+  position: absolute;
+  left: 44.5%;
+  right: calc(4 * var(--u));
+  top: 50%;
+  transform: translateY(-54%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.6 * var(--u));
+}
+#dialogue .mood {
+  font-size: max(calc(3.4 * var(--u)), 12px);
+  letter-spacing: 0.16em;
+  padding: calc(0.7 * var(--u)) calc(2 * var(--u));
+  border-radius: calc(0.7 * var(--u));
+  color: #0b0d14;
+  background: var(--m);
+}
+#dialogue .name {
+  font-size: calc(22 * var(--u) * var(--k, 1));
+  line-height: 0.92;
+  color: var(--c);
+  text-shadow: calc(0.5 * var(--u)) calc(0.7 * var(--u)) 0 #000;
+  white-space: nowrap;
+}
+#dialogue .who {
+  display: flex;
+  max-width: 100%;
+}
+#dialogue .who .kb-mb {
+  min-width: 0;
+}
+#dialogue .line {
+  margin-top: calc(1.4 * var(--u));
+  font-family: "Helvetica Neue", system-ui, sans-serif;
+  font-weight: 800;
+  font-size: max(calc(5.4 * var(--u)), 13px);
+  line-height: 1.22;
+  color: #fbf8f0;
+  text-shadow: 0 calc(0.3 * var(--u)) 0 #000;
+  min-height: 3.66em;
+  overflow-wrap: anywhere;
+}
+#dialogue .line::before {
+  content: "“";
+  color: var(--c);
+}
+#dialogue .caret {
+  display: inline-block;
+  width: 0.4em;
+  height: 0.9em;
+  margin-left: 0.1em;
+  vertical-align: -0.08em;
+  background: var(--c);
+  animation: blink 0.5s steps(1) infinite;
+}
+#dialogue .foot {
+  position: absolute;
+  left: 44.5%;
+  bottom: calc(6 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  font-size: max(calc(2.8 * var(--u)), 12px);
+  letter-spacing: 0.2em;
+  color: #f4f1ea;
+}
+#dialogue .foot .pips {
+  display: flex;
+  gap: calc(0.7 * var(--u));
+}
+#dialogue .foot .pips b {
+  width: calc(2.6 * var(--u));
+  height: calc(2.6 * var(--u));
+  box-sizing: border-box;
+  border: calc(0.4 * var(--u)) solid var(--c);
+  border-radius: calc(0.4 * var(--u));
+}
+#dialogue .foot .pips b.on {
+  background: var(--c);
+}
+#dialogue .more,
+#dialogue .skip {
+  position: absolute;
+  font: 800 max(calc(2 * var(--u)), 11px) "Helvetica Neue", system-ui, sans-serif;
+  letter-spacing: 0.16em;
+  color: #f4f1ea;
+  background: rgba(10, 11, 18, 0.7);
+  border: calc(0.2 * var(--u)) solid rgba(255, 255, 255, 0.4);
+  border-radius: calc(0.7 * var(--u));
+  padding: calc(1.1 * var(--u)) calc(1.8 * var(--u));
+  white-space: nowrap;
+  cursor: pointer;
+}
+#dialogue .more {
+  right: calc(5 * var(--u));
+  bottom: calc(5 * var(--u));
+}
+#dialogue .more i {
+  display: inline-block;
+  width: 1.3em;
+  height: 1.3em;
+  line-height: 1.3em;
+  margin-right: 0.6em;
+  border: calc(0.2 * var(--u)) solid currentColor;
+  border-radius: 50%;
+  font-style: normal;
+  text-align: center;
+  letter-spacing: 0;
+}
+#dialogue.facts .more {
+  background: #f4f1ea;
+  color: #0b0d14;
+}
+#dialogue .skip {
+  top: calc(3 * var(--u));
+  right: calc(5 * var(--u));
+  font-size: max(calc(1.6 * var(--u)), 11px);
+  padding: calc(0.7 * var(--u)) calc(1.4 * var(--u));
+}
+#dialogue .more:hover,
+#dialogue .skip:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+#dialogue .hint {
+  position: absolute;
+  right: calc(5 * var(--u));
+  top: calc(8 * var(--u));
+  font-size: max(calc(1.4 * var(--u)), 10px);
+  letter-spacing: 0.24em;
+  color: #9a978f;
+}
+/* the plan and the rules: closed until key D or the chip */
+#dialogue .facts {
+  display: none;
+  position: absolute;
+  right: calc(5 * var(--u));
+  bottom: calc(12 * var(--u));
+  width: min(calc(78 * var(--u)), 92vw);
+  box-sizing: border-box;
+  max-height: 78%;
+  overflow: hidden;
+  padding: calc(2 * var(--u)) calc(2.4 * var(--u));
+  border-radius: calc(1.2 * var(--u));
+  background: rgba(8, 9, 15, 0.97);
+  border: calc(0.35 * var(--u)) solid var(--c);
+  box-shadow: 0 calc(1.6 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.7);
+}
+#dialogue.facts .facts {
+  display: block;
+}
+#dialogue .facts .dh {
+  display: flex;
+  align-items: baseline;
+  gap: calc(1.4 * var(--u));
+  padding-bottom: calc(1 * var(--u));
+  font-size: max(calc(2.2 * var(--u)), 12px);
+  letter-spacing: 0.14em;
+}
+#dialogue .facts .dh b {
+  color: var(--c);
+}
+#dialogue .facts .dh span {
+  color: #9a978f;
+  font-size: 0.8em;
+}
+#dialogue .facts .dr {
+  display: grid;
+  grid-template-columns: calc(20 * var(--u)) 1fr;
+  gap: calc(1.6 * var(--u));
+  align-items: baseline;
+  padding: calc(0.8 * var(--u)) 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+#dialogue .facts .dr span {
+  font-size: max(calc(1.5 * var(--u)), 10px);
+  letter-spacing: 0.18em;
+  color: #9a978f;
+}
+#dialogue .facts .dr b {
+  font: 800 max(calc(2 * var(--u)), 12px) / 1.25 "Helvetica Neue", system-ui, sans-serif;
+  color: #f4f1ea;
+  overflow-wrap: anywhere;
+}
+#dialogue .facts .dr.accent b {
+  color: #ffb347;
+}
+#dialogue .facts .dr.rule b {
+  color: #9fe0ff;
+}
+#dialogue .facts .dr.dim b {
+  color: #9a978f;
+}
+#dialogue .facts .df {
+  padding-top: calc(1 * var(--u));
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: max(calc(1.3 * var(--u)), 10px);
+  letter-spacing: 0.2em;
+  color: #6f6c66;
+  text-align: right;
+}
+/* the camera bar, the corner buttons and the pre-fight chips stay out of the card */
+body:has(#dialogue.show) #cam,
+body:has(#dialogue.show) #controls,
+body:has(#dialogue.show) #lineup {
+  visibility: hidden;
+}
+/* a portrait frame (a phone; the montage captures cards at 1080x1920): the colour panel on top, the words under it */
+@media (max-aspect-ratio: 1/1) {
+  #dialogue .side {
+    width: 100%;
+    bottom: auto;
+    height: 50%;
+    clip-path: polygon(0 0, 100% 0, 100% 86%, 0 100%);
+  }
+  #dialogue .side::before {
+    clip-path: polygon(0 0, 100% 0, 100% 83%, 0 97%);
+  }
+  #dialogue .portrait {
+    right: 0;
+    top: 5%;
+    bottom: 12%;
+  }
+  #dialogue .body {
+    left: calc(5 * var(--u));
+    right: calc(5 * var(--u));
+    top: 51%;
+    transform: none;
+  }
+  #dialogue .name {
+    font-size: calc(17 * var(--u) * var(--k, 1));
+  }
+  #dialogue .foot {
+    left: calc(5 * var(--u));
+    bottom: calc(14 * var(--u));
+  }
+  #dialogue .facts {
+    left: calc(5 * var(--u));
+    right: calc(5 * var(--u));
+    width: auto;
+  }
+}
+/* a capture (stills, videos) steps frames faster or slower than the wall clock, and CSS animations run on the wall
+   clock: there the card is drawn complete from its first frame */
+body.capture #dialogue,
+body.capture #dialogue.show .rc,
+body.capture #dialogue.show .side,
+body.capture #dialogue .portrait.boot svg {
+  animation: none;
+  transition: none;
+}
+body.capture #dialogue .bootscan,
+body.capture #dialogue .bootlabel {
+  display: none;
+}
+/* a small screen: the pips sit above the chip, not behind it */
+@media (max-height: 520px), (max-width: 760px) {
+  #dialogue .foot {
+    bottom: calc(15 * var(--u));
+  }
 }

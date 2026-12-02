@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { houseBrain, initPhysics, Match } from "../src/sim";
 import { BUILD_ATTRIBUTES, BUILD_EXAMPLES, BUILD_SHAPES, BUILD_SHORT, buildChipText, buildLevels, buildShape, buildUp, LEGAL_BUILDS, NEUTRAL_BUILD, type Build } from "../src/sim/build";
 import { BUILD_COLOR, buildGlow, hpBarWidth, hpTickStep } from "../src/viewer/build-view";
-import { dialogueHtml } from "../src/viewer/game-hud";
+import { dialogueFacts, dialogueHtml } from "../src/viewer/game-hud";
 import { GamePlans } from "../src/viewer/game-plans";
 import { sanitizeDecision, sanitizePlanUpdates, sanitizeRecord, sanitizeSoul } from "../src/viewer/sanitize";
 
@@ -74,16 +74,18 @@ describe("chips", () => {
     expect(chips.size).toBe(LEGAL_BUILDS.length);
   });
 
-  test("the dialogue card shows the build its fighter plays: shape name and every level", () => {
+  test("the round card's plan-and-rules panel shows the build its fighter plays: shape name and every level (#205)", () => {
     const builds = [TANK, GLASS, NEUTRAL_BUILD, SCRAPPER];
     const { m, decisions } = matchWith(builds);
     builds.forEach((b, i) => {
-      const html = dialogueHtml(m, decisions[i]!, null, { kind: "dialogue", fighter: i, phase: "intro", round: 1, duration: 2 });
-      const chip = html.match(/<b class="bld">(.*?)<\/b>/)?.[1];
-      expect(chip).toBeDefined();
-      const text = chip!.replace(/<i>·<\/i>/g, " · ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-      if (buildUp(b).length === 0) expect(text).toBe("BALANCED");
-      else expect(text).toBe(`${buildShape(b)} ${buildLevels(b)}`);
+      const beat = { kind: "dialogue", fighter: i, phase: "intro", round: 1, duration: 2 } as const;
+      const facts = dialogueFacts(m, decisions[i]!, beat);
+      expect(facts.find((r) => r.k === "BUILD")!.v).toBe(buildShape(b));
+      if (buildUp(b).length === 0) expect(facts.find((r) => r.k === "LEVELS")).toBeUndefined();
+      else expect(facts.find((r) => r.k === "LEVELS")!.v).toBe(buildLevels(b));
+      // the panel is in the card's markup, closed until key D
+      const html = dialogueHtml(m, facts, null, beat);
+      expect(html).toContain(`<span>BUILD</span><b>${buildShape(b)}</b>`);
     });
   });
 

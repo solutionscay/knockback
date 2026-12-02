@@ -16,8 +16,8 @@ import { bestRule, type KoEvent, type RuleFiring } from "./callouts";
 import { esc, hex } from "../html";
 import { portraitSvg } from "../art/portrait";
 import { modelBadgeHtml } from "./model-badge";
-import { buildChipHtml } from "./build-view";
-import { strategyBuild } from "../sim/build";
+import { cardFacts, cardFoot, cardNameScale } from "./round-card";
+import type { DetailRow } from "./hud-strip";
 import type { CamMode } from "./scene-camera";
 
 const TALLY_KEY = "knockback.tally.v1";
@@ -35,7 +35,6 @@ export interface Hud {
 }
 
 
-const STANCE: Record<Strategy["stance"], string> = { rush: "RUSH", distance: "KEEP DISTANCE", cover: "TAKE COVER", item: "GRAB ITEMS", overwatch: "OVERWATCH", flank: "FLANK", hold: "HOLD THE SPOT" };
 const MOOD_LABEL: Record<MoraleState, string> = { cocky: "COCKY", confident: "CONFIDENT", rattled: "RATTLED", furious: "FURIOUS", desperate: "DESPERATE" };
 const MOOD_COLOR: Record<MoraleState, string> = { cocky: "#ffd84a", confident: "#7dffa0", rattled: "#9fe0ff", furious: "#ff5a6a", desperate: "#d59bff" };
 
@@ -120,50 +119,50 @@ export function recapHtml(match: Match, facts: RoundFacts, firings: RuleFiring[]
   return `<div class="recap">${rows}${best}</div>`;
 }
 
-/** `label`: who plays this fighter ("claude/haiku", "house", "remote/Zapbit@grok-4.6"): shown as the model badge. */
-export function dialogueHtml(match: Match, decision: Decision, label: string | null, b: Extract<Beat, { kind: "dialogue" }>): string {
-  const c = match.identities[b.fighter]!;
-  const d = decision;
-  const m = match.morale[b.fighter]!;
-  const s = d.strategy;
-  const tgt = esc(s.target === "grudge" && s.grudge !== undefined ? `AFTER ${match.identities[s.grudge]!.name.toUpperCase()}` : `TARGET: ${String(s.target).toUpperCase()}`);
-  const head = b.phase === "intro" ? "BEFORE ROUND 1" : `AFTER ROUND ${b.round - 1} · NEXT: ROUND ${b.round}`;
+/** The facts that left the round card (#205), for the fighter of dialogue beat `b`: the card's panel behind key D. */
+export function dialogueFacts(match: Match, decision: Decision, b: Extract<Beat, { kind: "dialogue" }>): DetailRow[] {
+  const between = b.phase === "between";
   const meta = match.record.rounds[b.round - 1]?.meta?.[b.fighter];
-  // the model badge is the headline (#model spotlight); how this plan was made is the small print next to it
+  const lastRules = between ? match.record.rounds[b.round - 2]?.strategies[b.fighter]?.rules : undefined;
+  const lastFired = between ? match.facts[b.round - 2]?.stats.rules?.[b.fighter] : undefined;
+  const suit = between ? undefined : match.record.suitUp?.find((e) => e.seat === b.fighter);
+  const madeBy = !meta || meta.outcome === "house" ? undefined : meta.outcome === "ok" ? `answered in ${formatSeconds(meta.ms)}` : `${meta.outcome === "fallback-timeout" ? "timed out" : meta.outcome === "fallback-error" ? "error" : "bad answer"} · ${meta.aiLine ? "bot plan" : "bot line"}`;
+  const look = !suit ? undefined : suit.outcome === "ok" || suit.outcome === "partial" ? `${suit.by === "ai" ? "picked its own look" : "its agent picked the look"}${suit.outcome === "partial" ? " · partly taken" : ""}` : `random look · ${suit.outcome === "fallback-timeout" ? "timed out" : suit.outcome === "fallback-error" ? "error" : "bad answer"}`;
+  return cardFacts({
+    strategy: decision.strategy,
+    names: match.names,
+    ...(between && match.facts[b.round - 2]?.stats.summary[b.fighter] ? { lastSummary: match.facts[b.round - 2]!.stats.summary[b.fighter]! } : {}),
+    ...(lastRules?.length ? { lastRules: lastRules.map((r, i) => ({ label: r.label, fires: lastFired?.[i]?.fires ?? 0 })) } : {}),
+    ...(meta?.why ? { why: meta.why } : {}),
+    ...(madeBy ? { madeBy } : {}),
+    ...(look ? { look } : {}),
+  });
+}
+
+/**
+ * The round card (#205): the fighter's portrait at the height of the screen on a panel in its colour, its name, its
+ * mood, one line, the model badge and (in a match with more than one round) the round pips. The plan and the rules
+ * are behind the chip (key D): `facts`. `label`: who plays this fighter ("claude/haiku", "house"): the model badge.
+ */
+export function dialogueHtml(match: Match, facts: readonly DetailRow[], label: string | null, b: Extract<Beat, { kind: "dialogue" }>): string {
+  const c = match.identities[b.fighter]!;
+  const m = match.morale[b.fighter]!;
+  const meta = match.record.rounds[b.round - 1]?.meta?.[b.fighter];
   const badge = modelBadgeHtml(label ?? meta?.provider ?? null, "lg");
-  const who = meta
-    ? meta.outcome === "ok"
-      ? `<span class="ai">${formatSeconds(meta.ms)}</span>`
-      : meta.outcome === "house"
-        ? ""
-        : `<span class="ai bot">${meta.outcome === "fallback-timeout" ? "timed out" : meta.outcome === "fallback-error" ? "error" : "bad answer"} · ${meta.aiLine ? "bot plan" : "bot line"}</span>`
-    : "";
-  const lastStats = b.phase === "between" ? match.facts[b.round - 2]?.stats.summary[b.fighter] : undefined;
-  // rules (#11): last round's rules with their firing counts, then this round's rules; the AI's reason (#10)
-  const lastRules = b.phase === "between" ? match.record.rounds[b.round - 2]?.strategies[b.fighter]?.rules : undefined;
-  const lastFired = b.phase === "between" ? match.facts[b.round - 2]?.stats.rules?.[b.fighter] : undefined;
-  const counts = lastRules?.length ? `<div class="rules"><span class="k">LAST ROUND'S RULES</span>${lastRules.map((r, i) => `<span>${esc(r.label)} <b>×${lastFired?.[i]?.fires ?? 0}</b></span>`).join("")}</div>` : "";
-  const nextRules = s.rules?.length ? `<div class="rules next"><span class="k">RULES</span>${s.rules.map((r) => `<span>${esc(r.label)}</span>`).join("")}</div>` : "";
-  const why = meta?.why ? `<div class="why">${esc(meta.why)}</div>` : "";
-  const rt = s.retaliate === "attacker" ? "TURN ON ATTACKERS" : s.retaliate === "ignore" ? "IGNORE BACKSTABS" : "FIGHT BACK";
-  // the intro card boots the fighter up (#19), and says when it chose its own look
   const intro = b.phase === "intro";
-  const suit = intro ? match.record.suitUp?.find((e) => e.seat === b.fighter) : undefined;
-  const suitTag = !suit
-    ? ""
-    : suit.outcome === "ok" || suit.outcome === "partial"
-      ? `<span class="suit" title="${esc(suit.why ?? "")}">${suit.by === "ai" ? "PICKED ITS OWN LOOK" : "ITS AGENT PICKED THE LOOK"}${suit.outcome === "partial" ? " · PARTLY TAKEN" : ""}</span>`
-      : `<span class="suit random">RANDOM LOOK · ${suit.outcome === "fallback-timeout" ? "TIMED OUT" : suit.outcome === "fallback-error" ? "ERROR" : "BAD ANSWER"}</span>`;
+  const foot = cardFoot(b.round, match.ruleset.round, match.wins[b.fighter] ?? 0);
   return `
-      <div class="panel" style="--c:${hex(c.color)}">
-        <div class="portrait${intro ? " boot" : ""}">${portraitSvg(c, m.state)}${intro ? `<i class="bootscan"></i><em class="bootlabel">ONLINE</em>` : ""}</div>
+      <div class="rc" style="--c:${hex(c.color)}">
+        <div class="side"><div class="portrait${intro ? " boot" : ""}">${portraitSvg(c, m.state)}${intro ? `<i class="bootscan"></i><em class="bootlabel">ONLINE</em>` : ""}</div></div>
         <div class="body">
-          <div class="who"><span class="name">${esc(c.name.toUpperCase())}</span>${badge}<span class="mood" style="--m:${MOOD_COLOR[m.state]}">${MOOD_LABEL[m.state]}</span>${who}${suitTag}</div>
-          ${lastStats ? `<div class="stat">LAST ROUND · ${esc(lastStats)}</div>` : ""}
+          <span class="mood" style="--m:${MOOD_COLOR[m.state]}">${MOOD_LABEL[m.state]}</span>
+          <div class="name" style="--k:${cardNameScale(c.name).toFixed(3)}">${esc(c.name.toUpperCase())}</div>
+          <div class="who">${badge}</div>
           <div class="line"><span class="typed"></span><span class="caret"></span></div>
-          <div class="plan"><span class="k">${head}</span>${buildChipHtml(strategyBuild(s.build))}<b>${esc(STANCE[s.stance] ?? String(s.stance))}</b><b>${esc(`WANTS ${s.weapons.join(" > ")}`.toUpperCase())}</b><b>${tgt}</b><b>${rt}</b></div>
-          ${nextRules}${counts}${why}
         </div>
+        <div class="foot">${foot ? `<span class="next">${foot.next}</span><span class="pips">${foot.pips.map((on) => `<b class="${on ? "on" : ""}"></b>`).join("")}</span>` : ""}</div>
+        <button type="button" class="more" title="This fighter's plan and rules (D)"><i>i</i>PLAN AND RULES · D</button>
+        <div class="facts"><div class="dh"><b>${esc(c.name.toUpperCase())}</b><span>${intro ? "PLAN AND RULES" : `PLAN AND RULES · ROUND ${b.round}`}</span></div>${facts.map((r) => `<div class="dr${r.tone ? ` ${r.tone}` : ""}"><span>${esc(r.k)}</span><b>${esc(r.v)}</b></div>`).join("")}<div class="df">D CLOSES</div></div>
         <button type="button" class="skip" title="Skip the dialogue">SKIP ▸▸</button>
         <div class="hint">SPACE ▸</div>
       </div>`;
