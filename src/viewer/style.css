@@ -397,48 +397,13 @@ body {
 #celebrate.show {
   pointer-events: auto;
 }
-#celebrate .winner {
-  position: absolute;
-  left: 4vw;
-  top: calc(9 * var(--u));
-  text-align: left;
-}
-#celebrate .winner .portrait {
-  display: none;
-}
-#celebrate .winner .big {
-  font-size: calc(13 * var(--u));
-  line-height: 0.95;
-  color: var(--c);
-  text-shadow: 0 calc(0.8 * var(--u)) 0 var(--shadow);
-  -webkit-text-stroke: calc(0.35 * var(--u)) var(--shadow);
-  paint-order: stroke fill;
-}
-#celebrate .winner .why {
-  margin-top: var(--u);
-  font-size: max(calc(2.4 * var(--u)), 11px);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  opacity: 0.85;
-  text-shadow: 0 calc(0.3 * var(--u)) 0 var(--shadow);
-}
-#celebrate.show .winner {
-  animation: slam 0.5s cubic-bezier(0.15, 1.6, 0.35, 1) both;
-}
-#celebrate .board {
-  position: absolute;
-  right: 4vw;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 44vw;
-  padding: calc(3 * var(--u)) calc(3.4 * var(--u));
-  border-radius: calc(2.4 * var(--u));
-  background: rgba(7, 8, 13, 0.86);
-  box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.5);
-}
-#celebrate.show .board {
-  animation: boardin 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.35s both;
-}
+
+
+
+
+
+
+
 @keyframes boardin {
   from {
     transform: translate(10vw, -50%);
@@ -449,86 +414,26 @@ body {
     opacity: 1;
   }
 }
-#celebrate .head {
-  font-size: max(calc(2.6 * var(--u)), 11px);
-  letter-spacing: 0.25em;
-  margin-bottom: calc(2 * var(--u));
-}
-#celebrate .head span {
-  display: block;
-  margin-top: calc(0.6 * var(--u));
-  font-size: max(calc(1.5 * var(--u)), 11px);
-  letter-spacing: 0.15em;
-  opacity: 0.55;
-}
-#celebrate .row {
-  display: grid;
-  grid-template-columns: calc(3 * var(--u)) calc(3.2 * var(--u)) calc(10 * var(--u)) 1fr calc(6 * var(--u)) calc(6 * var(--u));
-  grid-template-rows: auto auto;
-  align-items: center;
-  column-gap: calc(1.4 * var(--u));
-  padding: calc(1.1 * var(--u)) calc(1.2 * var(--u));
-  border-radius: calc(1.2 * var(--u));
-  font-size: max(calc(3 * var(--u)), 11px);
-}
-#celebrate .row.champ {
-  background: rgba(255, 255, 255, 0.07);
-  outline: calc(0.25 * var(--u)) solid var(--c);
-}
-#celebrate .row .rank {
-  opacity: 0.5;
-  font-size: max(calc(2.2 * var(--u)), 11px);
-}
-#celebrate .row > i {
-  width: calc(3.2 * var(--u));
-  height: calc(3.2 * var(--u));
-  margin: calc(-0.4 * var(--u)) 0;
-}
-#celebrate .row > i svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-#celebrate .row .name {
-  color: var(--c);
-}
-#celebrate .row .bar {
-  height: calc(1.6 * var(--u));
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-#celebrate .row .bar span {
-  display: block;
-  height: 100%;
-  width: var(--w);
-  background: var(--c);
-  border-radius: 99px;
-}
-#celebrate.show .row .bar span {
-  animation: grow 1.1s cubic-bezier(0.2, 1, 0.3, 1) 0.8s both;
-}
+
+
+
+
+
+
+
+
+
+
+
 @keyframes grow {
   from {
     width: 0;
   }
 }
-#celebrate .row .pts {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-#celebrate .row > em {
-  font-style: normal;
-  color: #ffde4a;
-  font-size: max(calc(2.4 * var(--u)), 11px);
-}
-#celebrate .row > em.zero {
-  color: rgba(255, 255, 255, 0.3);
-}
-#celebrate.show .row > em {
-  animation: countpop 2.2s 1.2s both;
-  animation-name: plus;
-}
+
+
+
+
 @keyframes plus {
   0% {
     opacity: 0;
@@ -543,15 +448,8 @@ body {
     transform: none;
   }
 }
-#celebrate .row .why {
-  grid-column: 3 / 7;
-  font-size: max(calc(1.4 * var(--u)), 11px);
-  letter-spacing: 0.12em;
-  opacity: 0.6;
-}
-#celebrate .row .why:empty {
-  display: none;
-}
+
+
 #celebrate .next {
   margin-top: calc(2.4 * var(--u));
   width: 100%;
@@ -683,19 +581,7 @@ body.capture #controls {
 }
 
 /* ---------------------------------------------------------- dialogue frame (RPG style, readable) */
-#dialogue {
-  /* the SKIP button's width: the name row (.who) leaves this much room on its right, so a long tag wraps instead of running under it */
-  --skip-w: max(calc(10.5 * var(--u)), 72px);
-  position: absolute;
-  left: 50%;
-  bottom: calc(7 * var(--u));
-  transform: translateX(-50%);
-  width: min(78vw, calc(150 * var(--u)));
-  pointer-events: auto;
-}
-#dialogue.show .panel {
-  animation: dlgin 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both;
-}
+
 @keyframes dlgin {
   from {
     transform: translateY(calc(6 * var(--u))) scale(0.96);
@@ -706,134 +592,8 @@ body.capture #controls {
     opacity: 1;
   }
 }
-#dialogue .panel {
-  position: relative;
-  display: grid;
-  grid-template-columns: calc(26 * var(--u)) 1fr;
-  gap: calc(3 * var(--u));
-  align-items: end;
-  min-height: calc(19 * var(--u));
-  padding: calc(2.6 * var(--u)) calc(4 * var(--u)) calc(2.6 * var(--u)) calc(2.4 * var(--u));
-  border-radius: calc(2 * var(--u));
-  background: rgba(10, 11, 18, 0.96);
-  border: calc(0.35 * var(--u)) solid rgba(255, 255, 255, 0.12);
-  border-left: calc(1.2 * var(--u)) solid var(--c);
-  box-shadow:
-    0 calc(2.4 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.6),
-    inset 0 0 0 calc(0.2 * var(--u)) rgba(0, 0, 0, 0.6);
-  cursor: pointer;
-}
-#dialogue .portrait {
-  align-self: end;
-  margin-top: -calc(14 * var(--u));
-}
-#dialogue .portrait svg {
-  width: calc(26 * var(--u));
-  height: calc(30 * var(--u));
-  filter: drop-shadow(0 var(--u) 0 rgba(0, 0, 0, 0.45));
-}
-#dialogue .who {
-  display: flex;
-  align-items: baseline;
-  gap: calc(1.6 * var(--u));
-  flex-wrap: wrap;
-  /* the SKIP button sits 1.8u from the panel's edge, inside its 4u padding: keep 1u clear of it */
-  padding-right: calc(var(--skip-w) - 1.2 * var(--u));
-}
+
 /* a flex item does not shrink below its text by default: the model badge may (its name ends in "…") and stays in the row */
-#dialogue .who .kb-mb {
-  min-width: 0;
-}
-#dialogue .name {
-  font-size: calc(6 * var(--u));
-  line-height: 1;
-  color: var(--c);
-  text-shadow: 0 calc(0.4 * var(--u)) 0 #000;
-}
-#dialogue .title {
-  font-size: max(calc(1.9 * var(--u)), 11px);
-  letter-spacing: 0.3em;
-  color: #c9c6be;
-}
-#dialogue .mood {
-  font-size: max(calc(1.6 * var(--u)), 11px);
-  letter-spacing: 0.18em;
-  padding: calc(0.4 * var(--u)) calc(1.1 * var(--u));
-  border-radius: 99px;
-  color: #0b0d14;
-  background: var(--m);
-}
-#dialogue .line {
-  margin-top: calc(1.4 * var(--u));
-  font-family: "Helvetica Neue", system-ui, sans-serif;
-  font-weight: 800;
-  font-size: max(calc(3.6 * var(--u)), 11px);
-  line-height: 1.3;
-  color: #fbf8f0;
-  min-height: calc(9.4 * var(--u));
-}
-#dialogue .line::before {
-  content: "“";
-  color: var(--c);
-}
-#dialogue .caret {
-  display: inline-block;
-  width: 0.45em;
-  height: 1em;
-  margin-left: 0.12em;
-  vertical-align: -0.12em;
-  background: var(--c);
-  animation: blink 0.5s steps(1) infinite;
-}
-#dialogue .plan {
-  margin-top: calc(1.4 * var(--u));
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(0.9 * var(--u));
-  align-items: center;
-  font-size: max(calc(1.5 * var(--u)), 11px);
-  letter-spacing: 0.12em;
-}
-#dialogue .plan .k {
-  color: #9a978f;
-  margin-right: calc(0.6 * var(--u));
-}
-#dialogue .plan b {
-  padding: calc(0.45 * var(--u)) calc(1.1 * var(--u));
-  border-radius: calc(0.8 * var(--u));
-  background: rgba(255, 255, 255, 0.08);
-  border: calc(0.2 * var(--u)) solid var(--c);
-  color: #f4f1ea;
-}
-#dialogue .skip {
-  position: absolute;
-  top: calc(1.6 * var(--u));
-  right: calc(1.8 * var(--u));
-  font: 800 max(calc(1.5 * var(--u)), 11px) system-ui, sans-serif;
-  letter-spacing: 0.12em;
-  color: #f4f1ea;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: calc(0.8 * var(--u));
-  box-sizing: border-box;
-  width: var(--skip-w);
-  padding: calc(0.6 * var(--u)) 0;
-  text-align: center;
-  white-space: nowrap;
-  cursor: pointer;
-}
-#dialogue .skip:hover {
-  background: rgba(255, 255, 255, 0.22);
-}
-#dialogue .hint {
-  position: absolute;
-  right: calc(2 * var(--u));
-  bottom: calc(1.4 * var(--u));
-  font: 800 max(calc(1.4 * var(--u)), 11px) system-ui, sans-serif;
-  letter-spacing: 0.2em;
-  color: #9a978f;
-  animation: blink 1s steps(1) infinite;
-}
 
 /* ---------------------------------------------------------- round pips */
 .pips {
@@ -841,44 +601,12 @@ body.capture #controls {
   gap: var(--u);
   align-items: center;
 }
-.pips.pips-small {
-  display: flex;
-  justify-content: center;
-  margin-top: calc(0.5 * var(--u));
-  font-size: max(calc(1.2 * var(--u)), 11px);
-}
-.pips.pips-big {
-  display: flex;
-  justify-content: center;
-  gap: calc(2.4 * var(--u));
-  margin: calc(1.6 * var(--u)) 0 calc(0.6 * var(--u));
-  font-size: max(calc(2.4 * var(--u)), 11px);
-  -webkit-text-stroke: 0;
-  letter-spacing: 0.04em;
-}
-.pip {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(0.5 * var(--u));
-  color: var(--c);
-}
-.pip i {
-  width: 1.1em;
-  height: 1.1em;
-  border-radius: 50%;
-  background: var(--c);
-  display: inline-block;
-}
-.pip b {
-  width: 0.8em;
-  height: 0.8em;
-  border-radius: 0.2em;
-  border: 0.15em solid var(--c);
-  display: inline-block;
-}
-.pip b.on {
-  background: var(--c);
-}
+
+
+
+
+
+
 #clock .r {
   font-size: max(0.55em, 11px);
   letter-spacing: 0.2em;
@@ -898,82 +626,18 @@ body.capture #controls {
   color: #fff3c4;
   text-shadow: 0 calc(0.5 * var(--u)) 0 #000;
 }
-.pips-big .pip i {
-  width: calc(3.4 * var(--u));
-  height: calc(3.4 * var(--u));
-  border-radius: 0;
-  background: none;
-  margin: calc(-0.8 * var(--u)) 0;
-}
-.pips-big .pip i svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-#celebrate .winner .pips.pips-big {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  max-width: 44vw;
-  margin-left: 0.4vw;
-}
+
+
+
 
 /* ---------------------------------------------------------- AI tags, round recap */
-#dialogue .ai {
-  font: 800 max(calc(1.5 * var(--u)), 11px) system-ui, sans-serif;
-  letter-spacing: 0.08em;
-  padding: calc(0.35 * var(--u)) var(--u);
-  border-radius: calc(0.7 * var(--u));
-  background: rgba(255, 255, 255, 0.1);
-  color: #d8d4ca;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-#dialogue .ai.bot {
-  color: #ffb0b8;
-  border-color: #ff5a6a;
-}
-#dialogue .stat {
-  margin-top: calc(0.9 * var(--u));
-  font: 700 max(calc(1.8 * var(--u)), 11px) "Helvetica Neue", system-ui, sans-serif;
-  color: #b9b5ab;
-  line-height: 1.3;
-}
-#callout .recap {
-  display: inline-grid;
-  margin-top: calc(1.4 * var(--u));
-  padding: calc(1.2 * var(--u)) calc(2 * var(--u));
-  border-radius: calc(1.4 * var(--u));
-  background: rgba(10, 11, 18, 0.9);
-  font: 700 max(calc(2 * var(--u)), 11px) "Helvetica Neue", system-ui, sans-serif;
-  letter-spacing: 0;
-  -webkit-text-stroke: 0;
-  text-shadow: none;
-  text-align: left;
-  gap: calc(0.5 * var(--u));
-}
-#callout .rr {
-  display: grid;
-  grid-template-columns: calc(1.6 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u)) calc(26 * var(--u));
-  gap: var(--u);
-  align-items: center;
-  color: #e8e4da;
-}
-#callout .rr > i {
-  width: calc(2.4 * var(--u));
-  height: calc(2.4 * var(--u));
-  flex: none;
-}
-#callout .rr > i svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-#callout .rr > b {
-  color: var(--c);
-}
-#callout .rr > em {
-  font-style: normal;
-  color: #ffb0b8;
-}
+
+
+
+
+
+
+
 #callout .thinking,
 #intro .thinking {
   margin-top: var(--u);
@@ -982,92 +646,13 @@ body.capture #controls {
 }
 
 /* ---------------------------------------------------------- plan chips in the fight (#10, #11) */
-#lineup.fight {
-  left: calc(1.6 * var(--u));
-  right: calc(1.6 * var(--u));
-  top: calc(1.4 * var(--u));
-  transform: none;
-  justify-content: space-between;
-  pointer-events: none;
-}
-#lineup.fight .chip {
-  opacity: 1;
-  transform: none;
-  padding: calc(0.35 * var(--u)) calc(1.2 * var(--u)) calc(0.35 * var(--u)) calc(0.5 * var(--u));
-  font-size: max(calc(1.7 * var(--u)), 11px);
-  background: rgba(7, 8, 13, 0.72);
-  pointer-events: auto;
-}
-#lineup.fight .chip:nth-child(2) {
-  margin-right: auto;
-}
-#lineup.fight .chip:nth-child(3) {
-  margin-left: auto;
-}
-#lineup.fight .chip svg {
-  width: calc(2.8 * var(--u));
-  height: calc(3.3 * var(--u));
-}
+
 #lineup .chip .nm {
   display: flex;
   flex-direction: column;
   line-height: 1.15;
 }
-#lineup .chip .plan {
-  display: none;
-  font-style: normal;
-  font-size: max(calc(1.45 * var(--u)), 11px);
-  color: #e6e9f2;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-#lineup.fight .chip .plan {
-  display: block;
-}
-#lineup .chip .plan b {
-  font-weight: 800;
-  color: var(--c);
-}
-#lineup .chip .plan i {
-  font-style: normal;
-  opacity: 0.5;
-  margin: 0 calc(0.5 * var(--u));
-}
-#lineup .chip .plan .rule {
-  color: #ffd27a;
-}
-#lineup .chip .plan .out {
-  opacity: 0.6;
-}
-/* ammo (#95): the weapon in hand and its rounds left, on the badge row (right); red when low, dim bare-handed */
-#lineup .chip .slot {
-  display: none;
-  font-style: normal;
-  font-size: max(calc(1.45 * var(--u)), 11px);
-  letter-spacing: 0.02em;
-  white-space: nowrap;
-}
-#lineup.fight .chip .slot {
-  display: block;
-  grid-area: a;
-  justify-self: end;
-  align-self: center;
-}
-#lineup .chip .slot .ammo {
-  color: #ffd84a;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-#lineup .chip .slot .ammo b {
-  font-size: 1.15em;
-}
-#lineup .chip .slot .ammo.low {
-  color: #ff5a4a;
-}
-#lineup .chip .slot .ammo.none {
-  color: #9aa4bd;
-  font-weight: 600;
-}
+
 /* autopilot (#22): the agent dropped, the house bot drives */
 #lineup .chip .plan .autopilot,
 #celebrate .autopilot {
@@ -1106,36 +691,9 @@ body.capture #controls {
   opacity: 0.4;
 }
 /* dialogue card: rules and the reason */
-#dialogue .rules {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(0.6 * var(--u)) calc(1.4 * var(--u));
-  margin-top: calc(0.8 * var(--u));
-  font-size: max(calc(1.5 * var(--u)), 11px);
-  color: #cfd3df;
-}
-#dialogue .rules .k {
-  color: #8a90a2;
-  letter-spacing: 0.12em;
-}
-#dialogue .rules b {
-  color: var(--c);
-}
-#dialogue .why {
-  margin-top: calc(0.7 * var(--u));
-  font-size: max(calc(1.45 * var(--u)), 11px);
-  font-style: italic;
-  color: #9aa0b2;
-}
-#callout .recap .best {
-  grid-column: 1 / -1;
-  margin-top: calc(0.6 * var(--u));
-  font-size: max(calc(1.6 * var(--u)), 11px);
-  color: #e6e9f2;
-}
-#callout .recap .best b {
-  color: var(--c);
-}
+
+
+
 
 /* ---------------------------------------------------------- top HUD layout: chips never cover the clock */
 /*
@@ -1154,61 +712,15 @@ body.capture #controls {
   width: max-content;
   max-width: calc(100vw - calc(3.2 * var(--u)));
 }
-#lineup.fight {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, max-content)) minmax(var(--clock-lane), 1fr) repeat(2, minmax(0, max-content));
-  gap: var(--u);
-  transition: opacity 0.4s;
-  animation: chips-in 0.3s ease-out;
-}
+
 @keyframes chips-in {
   from {
     opacity: 0;
   }
 }
-#lineup.fight .chip:nth-child(2),
-#lineup.fight .chip:nth-child(3) {
-  margin: 0;
-}
-#lineup.fight .chip:nth-child(3) {
-  grid-column: 4;
-}
-#lineup.fight .chip {
-  min-width: 0;
-  font-size: max(calc(1.7 * var(--u)), 11px);
-}
-#lineup.fight .chip svg {
-  flex: none;
-}
-#lineup.fight .chip .nm {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-#lineup.fight .chip .plan {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: max(calc(1.45 * var(--u)), 11px);
-}
-#lineup.fight.out {
-  transform: translateY(-calc(6 * var(--u)));
-}
-@media (max-aspect-ratio: 1/1) {
-  #lineup.fight {
-    /* the clock box ends at about calc(9.5 * var(--u)), or lower on a phone, where its text has a px floor (#132) */
-    top: max(calc(11 * var(--u)), 50px);
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #lineup.fight .chip:nth-child(3) {
-    grid-column: auto;
-  }
-}
 
 /* ---------------------------------------------------------- model badges (model spotlight; the badge itself: model-badge.ts) */
-#dialogue .who .kb-mb {
-  align-self: center;
-}
+
 /* before the fight: name and badge side by side; in the fight: the badge on top, then name and plan (#10) */
 #lineup .chip .fn {
   color: var(--c);
@@ -1221,63 +733,17 @@ body.capture #controls {
 #lineup:not(.fight) .chip .kb-mb {
   --mb-fs: max(calc(1.8 * var(--u)), 12px);
 }
-#lineup.fight .chip {
-  /* two chips per side must stay clear of the round clock in the middle */
-  max-width: calc(50vw - calc(17 * var(--u)));
-  min-width: 0;
-}
+
 /* #132: each item has a cell of its own, so nothing prints over its neighbour. Before, the weapon shared a shrinking
    column with the badge's row and its nowrap text ran left over the badge ("HOUSE BOTSTS", "HOUROCKET 4/8"). A wide
    chip: the badge; the name and the weapon; the build and the plan. Only the plan (and a long model name) is cut. */
-#lineup.fight .chip .nm {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr) max-content;
-  grid-template-areas: "b b b" "f . a" "k p p";
-  column-gap: calc(0.7 * var(--u));
-  row-gap: calc(0.3 * var(--u));
-  min-width: 0;
-}
-#lineup.fight .chip .kb-mb {
-  grid-area: b;
-  justify-self: start;
-  min-width: 0; /* a long model name is cut in its cell (#132) instead of running past the chip's edge */
-  box-sizing: border-box;
-}
-#lineup.fight .chip .fn {
-  grid-area: f;
-  font-weight: 800;
-  font-size: max(calc(1.45 * var(--u)), 11px);
-  align-self: center;
-}
-#lineup.fight .chip .plan {
-  grid-area: p;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#callout .rmodel {
-  display: block;
-  margin: calc(0.4 * var(--u)) 0 calc(0.8 * var(--u));
-  font-size: 0;
-  text-shadow: none;
-  -webkit-text-stroke: 0;
-}
-#callout .rr {
-  grid-template-columns: calc(1.6 * var(--u)) calc(9 * var(--u)) minmax(calc(14 * var(--u)), calc(24 * var(--u))) calc(9 * var(--u)) calc(9 * var(--u)) calc(26 * var(--u));
-}
-#callout .rr .kb-mb {
-  justify-self: start;
-}
-#celebrate .winner .model {
-  margin: calc(1.2 * var(--u)) 0 calc(0.4 * var(--u)) 0.4vw;
-}
-#celebrate .row {
-  grid-template-rows: auto auto auto;
-}
-#celebrate .row .mdl {
-  grid-column: 3 / 7;
-  line-height: 1;
-  margin-top: calc(0.4 * var(--u));
-}
+
+
+
+
+
+
+
 /* site pages (#22): the viewer in an iframe (?embed) keeps the fight HUD, without the seed line and match buttons */
 body.embed #seed,
 body.embed #reset,
@@ -1290,21 +756,12 @@ body.embed #crowd-tally,
 body.embed #picks-flash,
 body.embed #celebrate .board,
 body.embed #celebrate .crowd,
-body.embed #callout .recap .rr,
-body.embed #callout .rmodel,
 body.embed #cam .lbl,
 body.embed #cam .sep,
 body.embed #cam button.f,
-body.embed #dialogue .mood,
-body.embed #dialogue .suit,
-body.embed #dialogue .stat,
-body.embed #dialogue .ai,
-body.embed #dialogue .rules:not(.next),
 body.embed #lineup .chip .fn,
 body.embed #lineup .chip .kb-mb,
 body.embed #clock .pips,
-body.embed #celebrate .winner .model,
-body.embed #celebrate .winner .pips,
 body.embed:has(#celebrate.show) #cam,
 body.embed:has(#celebrate.show) #sound,
 body.embed:has(#celebrate.show) #lineup {
@@ -1643,9 +1100,6 @@ body.embed:has(#celebrate.show) #lineup {
 }
 
 /* ---------------------------------------------------------- suit up: the boot-up on the intro card (#19) */
-#dialogue .portrait.boot {
-  position: relative;
-}
 #dialogue .portrait.boot svg {
   animation: bootup 1.15s linear both;
 }
@@ -1697,19 +1151,7 @@ body.embed:has(#celebrate.show) #lineup {
   75% { opacity: 1; }
   100% { opacity: 0; }
 }
-#dialogue .who .suit {
-  align-self: center;
-  padding: calc(0.3 * var(--u)) calc(0.8 * var(--u));
-  border: 1px solid var(--c);
-  border-radius: 2px;
-  color: var(--c);
-  font: 800 max(calc(1.35 * var(--u)), 11px)/1.2 system-ui, sans-serif;
-  letter-spacing: 0.12em;
-}
-#dialogue .who .suit.random {
-  border-color: rgba(255, 255, 255, 0.35);
-  color: rgba(255, 255, 255, 0.6);
-}
+
 @media (prefers-reduced-motion: reduce) {
   #dialogue .portrait.boot svg, #dialogue .bootscan, #dialogue .bootlabel { animation: none; }
 }
@@ -1753,24 +1195,18 @@ body.embed:has(#celebrate.show) #lineup {
   #sound {
     margin-right: 0;
   }
-  #dialogue {
-    bottom: calc(2 * var(--u) + 48px);
-  }
+  
   /* the clock's text has a px floor: keep its lane at least that wide so the plan chips stay clear of it (#132: the
      clock is some 180 px wide on a phone sideways; a wider lane left the chips too narrow) */
   :root {
     --clock-lane: max(calc(48 * var(--u)), 200px);
   }
-  #lineup.fight .chip {
-    max-width: calc(50vw - max(calc(24 * var(--u)), 100px));
-  }
+  
   /* the site's stage shows only the time (no round label, no pips): a narrower lane */
   body.embed {
     --clock-lane: max(calc(30 * var(--u)), 76px);
   }
-  body.embed #lineup.fight .chip {
-    max-width: calc(50vw - max(calc(17 * var(--u)), 40px));
-  }
+  
   /* on the site's stage the page shows the round above the stage */
   body.embed #clock .r {
     display: none;
@@ -1784,49 +1220,21 @@ body.embed:has(#celebrate.show) #lineup {
     bottom: calc(1.2 * var(--u));
   }
   /* the name column grows with its px floor instead of running under the bar */
-  #celebrate .row {
-    grid-template-columns: calc(3 * var(--u)) calc(2.6 * var(--u)) max-content 1fr calc(6 * var(--u)) calc(6 * var(--u));
-  }
+
 }
 /* portrait: one column; the corner controls go above the camera bar, the dialogue and the boards span the width */
 @media (max-aspect-ratio: 1/1) {
   #controls {
     bottom: calc(2 * var(--u) + 48px);
   }
-  #dialogue {
-    bottom: calc(3 * var(--u) + 96px);
-    width: 94vw;
-  }
-  #dialogue .panel {
-    grid-template-columns: calc(18 * var(--u)) 1fr;
-    padding-right: calc(2.4 * var(--u));
-  }
-  #dialogue .portrait svg {
-    width: calc(18 * var(--u));
-    height: calc(21 * var(--u));
-  }
+  
+  
+  
   /* the name row is too narrow to share with SKIP: SKIP sits on the panel's top edge instead */
-  #dialogue .who {
-    padding-right: 0;
-  }
-  #dialogue .skip {
-    top: auto;
-    bottom: calc(100% + 6px);
-    right: 0;
-    background: rgba(10, 11, 18, 0.92);
-  }
-  #celebrate .winner {
-    left: 4vw;
-    right: 4vw;
-  }
-  #celebrate .board {
-    left: 4vw;
-    right: 4vw;
-    width: auto;
-    top: auto;
-    bottom: calc(3 * var(--u) + 96px);
-    transform: none;
-  }
+  
+  
+
+
   @keyframes boardin {
     from {
       transform: translateY(10vw);
@@ -1860,41 +1268,6 @@ body.embed:has(#celebrate.show) #lineup {
 }
 /* a short stage (the site's stage on a phone): the dialogue drops the portrait and takes the stage's bottom; the
    camera bar and the sound button come back when it closes */
-@media (max-height: 320px) {
-  #dialogue {
-    bottom: calc(1.2 * var(--u));
-    width: 96vw;
-  }
-  body:has(#dialogue.show) #cam,
-  body:has(#dialogue.show) #controls {
-    display: none;
-  }
-  #dialogue .panel {
-    grid-template-columns: 1fr;
-    gap: 0;
-    min-height: 0;
-    padding: 8px 10px 10px;
-  }
-  #dialogue .portrait {
-    display: none;
-  }
-  #dialogue .who {
-    /* SKIP sits 4 px from the edge, the panel's padding is 10 px: keep 4 px clear of it */
-    padding-right: calc(var(--skip-w) - 2px);
-  }
-  #dialogue .skip {
-    top: 4px;
-    right: 4px;
-  }
-  #dialogue .line {
-    margin-top: 4px;
-    min-height: 0;
-  }
-  #dialogue .plan {
-    margin-top: 6px;
-    gap: 4px;
-  }
-}
 
 /* ---------------------------------------------------------- builds (#81): the card chip, the HUD tag (build-view.ts) */
 #lineup .chip .bld {
@@ -1906,102 +1279,1287 @@ body.embed:has(#celebrate.show) #lineup {
   white-space: nowrap;
   color: var(--a, #c9ccd6);
 }
-#lineup.fight .chip .bld {
-  grid-area: k;
-  align-self: center;
-}
+
 /* phones (portrait): the chips sit under the round clock here, so the landscape cap that keeps them clear of it does
    not apply: each takes its half of the width */
-@media (max-aspect-ratio: 1/1) {
-  #lineup.fight .chip {
-    max-width: none;
-  }
-}
+
 /* narrow chips (#132: a phone either way up, a tablet): the badge, the build and the weapon each take a row (each is
    about as wide as the chip); the name shares its row with the plan */
-@media (max-width: 1200px), (max-height: 500px), (max-aspect-ratio: 1/1) {
-  #lineup.fight .chip .nm {
-    grid-template-columns: max-content minmax(0, 1fr);
-    grid-template-areas: "b b" "f p" "k k" "a a";
-  }
-  #lineup.fight .chip .slot {
-    justify-self: start;
-  }
-}
+
 /* the site's stage hides the name and the badge: the weapon on the right, then the build and the plan */
-body.embed #lineup.fight .chip .nm {
-  grid-template-columns: max-content minmax(0, 1fr);
-  grid-template-areas: "a a" "k p";
-}
-body.embed #lineup.fight .chip .slot {
-  justify-self: end;
-}
-#dialogue .plan b.bld {
-  display: inline-flex;
-  align-items: baseline;
-  gap: calc(0.7 * var(--u));
-  border-color: rgba(255, 255, 255, 0.28);
-  white-space: nowrap;
-}
-#dialogue .plan b.bld em {
-  font-style: normal;
-  font-weight: 900;
-}
-#dialogue .plan b.bld span {
-  color: var(--a);
-  letter-spacing: 0.04em;
-}
-#dialogue .plan b.bld i {
-  font-style: normal;
-  opacity: 0.45;
-}
 
 /* the site's stage on a phone (about 360 px wide): four chips in one row get some 66 px each and cut their text.
    Compact chips instead: two on each side of the clock, one above the other; the portrait, the weapon and its ammo,
    and the build (the plan line is left out) */
-@media (max-width: 520px) and (min-aspect-ratio: 1/1) {
-  body.embed #lineup.fight {
-    grid-template-columns: minmax(0, 1fr) var(--clock-lane) minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    row-gap: 4px;
-    column-gap: 4px;
-  }
-  body.embed #lineup.fight .chip {
-    grid-column: 1;
-    justify-self: start;
-    max-width: 100%;
-    padding: 2px 8px 2px 3px;
-    gap: 4px;
-  }
-  body.embed #lineup.fight .chip:nth-child(2) {
-    grid-row: 2;
-  }
-  body.embed #lineup.fight .chip:nth-child(3),
-  body.embed #lineup.fight .chip:nth-child(4) {
-    grid-column: 3;
-    justify-self: end;
-  }
-  body.embed #lineup.fight .chip:nth-child(3) {
-    grid-row: 1;
-  }
-  body.embed #lineup.fight .chip:nth-child(4) {
-    grid-row: 2;
-  }
-  body.embed #lineup.fight .chip svg {
-    width: 16px;
-    height: 19px;
-  }
-  body.embed #lineup.fight .chip .nm {
-    grid-template-columns: auto;
-    grid-template-areas: "a" "k";
-    row-gap: 1px;
-    overflow: visible;
-  }
-  body.embed #lineup.fight .chip .slot {
-    justify-self: start;
-    font-size: 11px;
-  }
-  body.embed #lineup.fight .chip .plan {
+
+/* ---------------------------------------------------------- the in-round HUD (#204): fighter strip, DETAILS, knockout */
+/* sizes match hud-strip.ts STRIP (the camera keeps the strip's height clear under the lowest fighter) */
+#strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(11.67 * var(--u));
+  box-sizing: border-box;
+  display: flex;
+  gap: calc(1.5 * var(--u));
+  padding: 0 calc(2.2 * var(--u));
+  background: linear-gradient(to top, rgba(7, 8, 13, 0.96), rgba(7, 8, 13, 0.82));
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+#strip.show {
+  pointer-events: auto;
+}
+#strip .card {
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--u));
+  margin-top: calc(1.1 * var(--u));
+  padding-right: calc(1.6 * var(--u));
+  background: #141724;
+  border-bottom: calc(0.45 * var(--u)) solid var(--c);
+  border-radius: calc(0.9 * var(--u)) calc(0.9 * var(--u)) 0 0;
+  cursor: pointer;
+}
+#strip .card.sel {
+  background: #1d2133;
+  box-shadow: inset 0 0 0 calc(0.25 * var(--u)) var(--c);
+}
+#strip .pt {
+  flex: none;
+  align-self: flex-end;
+  width: calc(10.4 * var(--u));
+  height: calc(11.6 * var(--u));
+  margin-left: calc(0.9 * var(--u));
+  box-sizing: border-box;
+  border: calc(0.3 * var(--u)) solid var(--c);
+  border-bottom: 0;
+  border-radius: calc(1.1 * var(--u)) calc(1.1 * var(--u)) 0 0;
+  background: color-mix(in srgb, var(--c) 30%, #10121c);
+  overflow: hidden;
+}
+#strip .pt svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#strip .who {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.5 * var(--u));
+}
+#strip .nm {
+  color: var(--c);
+  font-size: max(calc(3.3 * var(--k, 1) * var(--u)), 9px);
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 calc(0.3 * var(--u)) 0 var(--shadow);
+}
+/* the model badge under the name (#210: it was on the seat cards under the site's stage) */
+#strip .mb {
+  display: flex;
+  min-width: 0;
+}
+#strip .mb .kb-mb {
+  min-width: 0;
+}
+#strip .pips {
+  display: flex;
+  align-items: center;
+  gap: calc(0.5 * var(--u));
+}
+#strip .pips b {
+  width: calc(1.5 * var(--u));
+  height: calc(1.5 * var(--u));
+  box-sizing: border-box;
+  border: calc(0.28 * var(--u)) solid var(--c);
+  border-radius: calc(0.3 * var(--u));
+}
+#strip .pips b.on {
+  background: var(--c);
+}
+#strip .pips em {
+  font-style: normal;
+  font-size: max(calc(1.15 * var(--u)), 9px);
+  letter-spacing: 0.14em;
+  color: #8a90a6;
+  margin-left: calc(0.3 * var(--u));
+}
+#strip .num {
+  flex: none;
+  font-size: max(calc(6.6 * var(--u)), 18px);
+  line-height: 1;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 calc(0.4 * var(--u)) 0 var(--shadow);
+}
+#strip .num i {
+  font-style: normal;
+  font-size: 0.42em;
+  vertical-align: top;
+  margin-left: 0.08em;
+}
+#strip .num.hurt {
+  color: #ffd23f;
+}
+#strip .num.danger {
+  color: #ff4d5e;
+}
+#strip .num.out {
+  font-size: max(calc(4.6 * var(--u)), 14px);
+  color: #8a8f9f;
+}
+#strip .card.out {
+  border-bottom-color: #4a4e5c;
+}
+#strip .card.out .pt,
+#strip .card.out .who {
+  filter: grayscale(0.85) brightness(0.62);
+}
+#strip .card.out .pt {
+  border-color: #4a4e5c;
+}
+
+/* the DETAILS chip (top right) and the panel above the open fighter's card */
+#details-chip {
+  position: absolute;
+  top: calc(2.2 * var(--u));
+  right: calc(2.2 * var(--u));
+}
+#details-chip.show {
+  pointer-events: auto;
+}
+#details-chip button {
+  font: inherit;
+  font-size: max(calc(1.5 * var(--u)), 11px);
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  background: rgba(7, 8, 13, 0.6);
+  border: calc(0.2 * var(--u)) solid rgba(255, 255, 255, 0.35);
+  border-radius: calc(0.6 * var(--u));
+  padding: calc(0.7 * var(--u)) calc(1.3 * var(--u));
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(0.7 * var(--u));
+}
+#details-chip button:hover,
+body:has(#details.show) #details-chip button {
+  background: #f4f1ea;
+  color: #0b0d14;
+  border-color: #f4f1ea;
+}
+#details-chip i {
+  font-style: normal;
+  display: inline-grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  border: 0.14em solid currentColor;
+  border-radius: 50%;
+  font-size: 0.8em;
+  letter-spacing: 0;
+  text-transform: none;
+}
+body.video #details-chip,
+body.video #details {
+  display: none !important;
+}
+#details {
+  position: absolute;
+  bottom: calc(15.4 * var(--u));
+  left: clamp(calc(23 * var(--u)), calc(var(--at, 0.5) * 100%), calc(100% - 23 * var(--u)));
+  transform: translateX(-50%);
+  width: min(calc(46 * var(--u)), 94vw);
+  box-sizing: border-box;
+  padding: calc(1.6 * var(--u)) calc(2 * var(--u));
+  background: rgba(10, 12, 20, 0.95);
+  border: calc(0.3 * var(--u)) solid var(--c);
+  border-radius: calc(1 * var(--u));
+  box-shadow: 0 calc(0.8 * var(--u)) calc(2.4 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+#details.show {
+  pointer-events: auto;
+  cursor: pointer;
+}
+#details .dh {
+  display: flex;
+  align-items: center;
+  gap: calc(1 * var(--u));
+  margin-bottom: calc(0.8 * var(--u));
+  font-size: max(calc(1.5 * var(--u)), 11px);
+  letter-spacing: 0.16em;
+  color: #9aa0b6;
+}
+#details .dh b {
+  color: var(--c);
+  font-size: max(calc(1.9 * var(--u)), 12px);
+}
+#details .df {
+  margin-top: calc(0.9 * var(--u));
+  padding-top: calc(0.8 * var(--u));
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: max(calc(1.1 * var(--u)), 9px);
+  letter-spacing: 0.16em;
+  color: #7c8298;
+  text-align: right;
+}
+#details .dr {
+  display: flex;
+  align-items: baseline;
+  gap: calc(1.6 * var(--u));
+  padding: calc(0.75 * var(--u)) 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+#details .dr span {
+  flex: none;
+  width: calc(8.5 * var(--u));
+  font-size: max(calc(1.3 * var(--u)), 10px);
+  letter-spacing: 0.16em;
+  color: #9aa0b6;
+}
+#details .dr b {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+  font-size: max(calc(1.9 * var(--u)), 12px);
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  color: #fff;
+}
+#details .dr.accent b {
+  color: #ffb347;
+}
+#details .dr.rule b {
+  color: #7dffa0;
+}
+#details .dr.low b {
+  color: #ff6a7d;
+}
+#details .dr.dim b {
+  color: #9aa0b6;
+}
+
+/* the knockout: a vignette, a burst where the fighter left the screen, the plate (sized from the game clock, hud-strip-view.ts) */
+#ko {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+#ko .vig {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(4, 5, 10, 0.72) 100%);
+}
+#ko .burst {
+  position: absolute;
+  overflow: visible;
+  filter: drop-shadow(0 0 calc(1.2 * var(--u)) rgba(0, 0, 0, 0.5));
+}
+#ko .plate {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.2 * var(--u));
+  white-space: nowrap;
+}
+#ko .plate b {
+  display: block;
+  padding: calc(0.4 * var(--u)) calc(3.4 * var(--u)) calc(0.8 * var(--u));
+  font-size: calc(13 * var(--u));
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: #0b0d14;
+  border: calc(0.55 * var(--u)) solid var(--c);
+  border-radius: calc(0.6 * var(--u));
+  text-shadow: calc(0.7 * var(--u)) calc(0.7 * var(--u)) 0 var(--c);
+  box-shadow: 0 calc(1 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.55);
+}
+#ko .plate.final b {
+  font-size: calc(15 * var(--u));
+}
+#ko .plate span {
+  display: block;
+  padding: calc(0.5 * var(--u)) calc(1.8 * var(--u));
+  font-size: max(calc(3.4 * var(--u)), 12px);
+  letter-spacing: 0.1em;
+  color: #0b0d14;
+  background: var(--c);
+  border-radius: calc(0.4 * var(--u));
+}
+/* a small screen (the viewer in a phone-sized frame): the pips without their label, no badge (DETAILS has it) */
+@media (max-height: 520px), (max-width: 760px) {
+  #strip .pips em,
+  #strip .mb {
     display: none;
   }
+}
+/* the compact strip (#210): a narrow screen (the site's stage on a phone) and every upright frame (a phone, a
+   1080x1920 video). A card is too narrow for a name next to the portrait and the number, so the name sits above
+   them, and the strip is at least 46 px tall. The same rule as hud-strip.ts stripCompact and STRIP.compactHeight. */
+@media (max-width: 640px), (max-aspect-ratio: 1/1) {
+  #strip {
+    height: max(calc(11.67 * var(--u)), 46px);
+    gap: calc(1.5 * var(--u));
+    padding: 0 calc(2.2 * var(--u));
+  }
+  #strip .card {
+    display: grid;
+    grid-template: "who who" auto "pt num" 1fr / auto 1fr;
+    align-items: end;
+    gap: 0 max(3px, calc(0.8 * var(--u)));
+    margin-top: max(3px, calc(0.8 * var(--u)));
+    padding: max(2px, calc(0.5 * var(--u))) max(3px, calc(0.9 * var(--u))) 0;
+    border-bottom-width: max(3px, calc(0.45 * var(--u)));
+    border-radius: max(4px, calc(0.9 * var(--u))) max(4px, calc(0.9 * var(--u))) 0 0;
+  }
+  #strip .who {
+    grid-area: who;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+  }
+  #strip .nm {
+    font-size: calc(max(10px, 2.4 * var(--u)) * var(--k, 1));
+    line-height: max(12px, calc(2.9 * var(--u)));
+    letter-spacing: 0.02em;
+    text-shadow: none;
+  }
+  #strip .pips {
+    flex: none;
+    gap: 2px;
+  }
+  #strip .pips b {
+    width: max(6px, calc(1.5 * var(--u)));
+    height: max(6px, calc(1.5 * var(--u)));
+    border-width: max(1px, calc(0.28 * var(--u)));
+    border-radius: 1px;
+  }
+  #strip .pt {
+    grid-area: pt;
+    width: max(27px, calc(7 * var(--u)));
+    height: max(27px, calc(7 * var(--u)));
+    margin-left: 0;
+    border-width: max(1px, calc(0.3 * var(--u)));
+    border-radius: max(4px, calc(1 * var(--u))) max(4px, calc(1 * var(--u))) 0 0;
+  }
+  #strip .num {
+    grid-area: num;
+    justify-self: end;
+    align-self: center;
+    font-size: max(19px, calc(5.2 * var(--u)));
+    text-shadow: 0 1px 0 var(--shadow);
+  }
+  #strip .num.out {
+    font-size: max(14px, calc(3.6 * var(--u)));
+  }
+  #strip .mb {
+    display: none;
+  }
+  /* the DETAILS panel stands on the taller strip */
+  #details {
+    bottom: calc(max(calc(11.67 * var(--u)), 46px) + 3.7 * var(--u));
+  }
+  /* the corner buttons (sound) go under the DETAILS chip: the chip's text has a px floor, so it is taller than its
+     HUD units say */
+  html body:has(#strip.show) #controls {
+    top: max(calc(2.2 * var(--u) + 34px), calc(7.4 * var(--u)));
+  }
+  /* the viewer alone on an upright phone: the camera bar lists the fighters too, so it takes its own row under the
+     clock and the chip, and the corner buttons the row under that */
+  html body:not(.embed):has(#strip.show) #cam {
+    top: max(calc(2.2 * var(--u) + 34px), calc(8 * var(--u)));
+  }
+  html body:not(.embed):has(#strip.show) #controls {
+    top: max(calc(2.2 * var(--u) + 90px), calc(14 * var(--u)));
+  }
+}
+/* the camera bar and the corner buttons keep out of the strip: they move to the top corners while it shows */
+body:has(#strip.show) #cam {
+  bottom: auto;
+  top: calc(2 * var(--u));
+}
+body:has(#strip.show) #controls {
+  bottom: auto;
+  top: calc(7.4 * var(--u));
+}
+
+/* ------------------------------------------------------------------ the round card (#205)
+   Before and between rounds: the fighter's portrait at the height of the screen on a panel in its colour, its name,
+   its mood, one line, the model badge and (in a match with more than one round) the round pips. The plan and the
+   rules are behind the chip (key D). */
+#dialogue {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#dialogue .rc {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: rgba(8, 9, 15, 0.88);
+}
+#dialogue.show .rc {
+  animation: rcin 0.22s ease-out both;
+}
+@keyframes rcin {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* the colour panel: a slanted right edge with a black band behind it */
+#dialogue .side {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 46%;
+  background: #05060a;
+  clip-path: polygon(0 0, 100% 0, 79% 100%, 0 100%);
+}
+#dialogue .side::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 calc(2.2 * var(--u)), transparent calc(2.2 * var(--u)) calc(4.4 * var(--u))),
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 88%, #fff), color-mix(in srgb, var(--c) 82%, #000));
+  clip-path: polygon(0 0, 97% 0, 76% 100%, 0 100%);
+}
+#dialogue.show .side {
+  animation: rcside 0.3s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+@keyframes rcside {
+  from {
+    transform: translateX(-12%);
+  }
+  to {
+    transform: none;
+  }
+}
+#dialogue .portrait {
+  position: absolute;
+  left: 0;
+  right: 16%;
+  top: 4%;
+  bottom: 3%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+#dialogue .portrait svg {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  filter: drop-shadow(0 calc(1.2 * var(--u)) 0 rgba(0, 0, 0, 0.35));
+}
+#dialogue .body {
+  position: absolute;
+  left: 44.5%;
+  right: calc(4 * var(--u));
+  top: 50%;
+  transform: translateY(-54%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.6 * var(--u));
+}
+#dialogue .mood {
+  font-size: max(calc(3.4 * var(--u)), 12px);
+  letter-spacing: 0.16em;
+  padding: calc(0.7 * var(--u)) calc(2 * var(--u));
+  border-radius: calc(0.7 * var(--u));
+  color: #0b0d14;
+  background: var(--m);
+}
+/* the name: as big as the card allows, and never wider than the room right of the portrait (#210: --w is the name's
+   width in em, round-card.ts cardNameEms; the same rule as cardNameSize) */
+#dialogue .name {
+  font-size: min(calc(22 * var(--u) * var(--k, 1)), calc((55.5vw - 6 * var(--u)) / var(--w, 4)));
+  line-height: 0.92;
+  color: var(--c);
+  text-shadow: calc(0.5 * var(--u)) calc(0.7 * var(--u)) 0 #000;
+  white-space: nowrap;
+}
+#dialogue .who {
+  display: flex;
+  max-width: 100%;
+}
+#dialogue .who .kb-mb {
+  min-width: 0;
+}
+#dialogue .line {
+  margin-top: calc(1.4 * var(--u));
+  font-family: "Helvetica Neue", system-ui, sans-serif;
+  font-weight: 800;
+  font-size: max(calc(5.4 * var(--u)), 13px);
+  line-height: 1.22;
+  color: #fbf8f0;
+  text-shadow: 0 calc(0.3 * var(--u)) 0 #000;
+  min-height: 3.66em;
+  overflow-wrap: anywhere;
+}
+#dialogue .line::before {
+  content: "“";
+  color: var(--c);
+}
+#dialogue .caret {
+  display: inline-block;
+  width: 0.4em;
+  height: 0.9em;
+  margin-left: 0.1em;
+  vertical-align: -0.08em;
+  background: var(--c);
+  animation: blink 0.5s steps(1) infinite;
+}
+#dialogue .foot {
+  position: absolute;
+  left: 44.5%;
+  bottom: calc(6 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(2 * var(--u));
+  font-size: max(calc(2.8 * var(--u)), 12px);
+  letter-spacing: 0.2em;
+  color: #f4f1ea;
+}
+#dialogue .foot .pips {
+  display: flex;
+  gap: calc(0.7 * var(--u));
+}
+#dialogue .foot .pips b {
+  width: calc(2.6 * var(--u));
+  height: calc(2.6 * var(--u));
+  box-sizing: border-box;
+  border: calc(0.4 * var(--u)) solid var(--c);
+  border-radius: calc(0.4 * var(--u));
+}
+#dialogue .foot .pips b.on {
+  background: var(--c);
+}
+#dialogue .more,
+#dialogue .skip {
+  position: absolute;
+  font: 800 max(calc(2 * var(--u)), 11px) "Helvetica Neue", system-ui, sans-serif;
+  letter-spacing: 0.16em;
+  color: #f4f1ea;
+  background: rgba(10, 11, 18, 0.7);
+  border: calc(0.2 * var(--u)) solid rgba(255, 255, 255, 0.4);
+  border-radius: calc(0.7 * var(--u));
+  padding: calc(1.1 * var(--u)) calc(1.8 * var(--u));
+  white-space: nowrap;
+  cursor: pointer;
+}
+#dialogue .more {
+  right: calc(5 * var(--u));
+  bottom: calc(5 * var(--u));
+}
+#dialogue .more i {
+  display: inline-block;
+  width: 1.3em;
+  height: 1.3em;
+  line-height: 1.3em;
+  margin-right: 0.6em;
+  border: calc(0.2 * var(--u)) solid currentColor;
+  border-radius: 50%;
+  font-style: normal;
+  text-align: center;
+  letter-spacing: 0;
+}
+#dialogue.facts .more {
+  background: #f4f1ea;
+  color: #0b0d14;
+}
+/* SKIP with its key hint under it: one column, so they never overlap whatever their px floors make of them (#210) */
+#dialogue .ctl {
+  position: absolute;
+  top: calc(3 * var(--u));
+  right: calc(5 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(1 * var(--u));
+}
+#dialogue .skip {
+  position: static;
+  font-size: max(calc(1.6 * var(--u)), 11px);
+  padding: calc(0.7 * var(--u)) calc(1.4 * var(--u));
+}
+#dialogue .more:hover,
+#dialogue .skip:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+#dialogue .hint {
+  font-size: max(calc(1.4 * var(--u)), 10px);
+  letter-spacing: 0.24em;
+  color: #9a978f;
+}
+/* the plan and the rules: closed until key D or the chip */
+#dialogue .facts {
+  display: none;
+  position: absolute;
+  right: calc(5 * var(--u));
+  bottom: calc(12 * var(--u));
+  width: min(calc(78 * var(--u)), 92vw);
+  box-sizing: border-box;
+  max-height: 78%;
+  overflow: hidden;
+  padding: calc(2 * var(--u)) calc(2.4 * var(--u));
+  border-radius: calc(1.2 * var(--u));
+  background: rgba(8, 9, 15, 0.97);
+  border: calc(0.35 * var(--u)) solid var(--c);
+  box-shadow: 0 calc(1.6 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.7);
+}
+#dialogue.facts .facts {
+  display: block;
+}
+#dialogue .facts .dh {
+  display: flex;
+  align-items: baseline;
+  gap: calc(1.4 * var(--u));
+  padding-bottom: calc(1 * var(--u));
+  font-size: max(calc(2.2 * var(--u)), 12px);
+  letter-spacing: 0.14em;
+}
+#dialogue .facts .dh b {
+  color: var(--c);
+}
+#dialogue .facts .dh span {
+  color: #9a978f;
+  font-size: 0.8em;
+}
+#dialogue .facts .dr {
+  display: grid;
+  grid-template-columns: calc(20 * var(--u)) 1fr;
+  gap: calc(1.6 * var(--u));
+  align-items: baseline;
+  padding: calc(0.8 * var(--u)) 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+#dialogue .facts .dr span {
+  font-size: max(calc(1.5 * var(--u)), 10px);
+  letter-spacing: 0.18em;
+  color: #9a978f;
+}
+#dialogue .facts .dr b {
+  font: 800 max(calc(2 * var(--u)), 12px) / 1.25 "Helvetica Neue", system-ui, sans-serif;
+  color: #f4f1ea;
+  overflow-wrap: anywhere;
+}
+#dialogue .facts .dr.accent b {
+  color: #ffb347;
+}
+#dialogue .facts .dr.rule b {
+  color: #9fe0ff;
+}
+#dialogue .facts .dr.dim b {
+  color: #9a978f;
+}
+#dialogue .facts .df {
+  padding-top: calc(1 * var(--u));
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: max(calc(1.3 * var(--u)), 10px);
+  letter-spacing: 0.2em;
+  color: #6f6c66;
+  text-align: right;
+}
+/* the camera bar, the corner buttons and the pre-fight chips stay out of the card */
+body:has(#dialogue.show) #cam,
+body:has(#dialogue.show) #controls,
+body:has(#dialogue.show) #lineup {
+  visibility: hidden;
+}
+/* a portrait frame (a phone; the montage captures cards at 1080x1920): the colour panel on top, the words under it */
+@media (max-aspect-ratio: 1/1) {
+  #dialogue .side {
+    width: 100%;
+    bottom: auto;
+    height: 50%;
+    clip-path: polygon(0 0, 100% 0, 100% 86%, 0 100%);
+  }
+  #dialogue .side::before {
+    clip-path: polygon(0 0, 100% 0, 100% 83%, 0 97%);
+  }
+  #dialogue .portrait {
+    right: 0;
+    top: 5%;
+    bottom: 12%;
+  }
+  #dialogue .body {
+    left: calc(5 * var(--u));
+    right: calc(5 * var(--u));
+    top: 51%;
+    transform: none;
+  }
+  #dialogue .name {
+    font-size: min(calc(17 * var(--u) * var(--k, 1)), calc((100vw - 10 * var(--u)) / var(--w, 4)));
+  }
+  #dialogue .foot {
+    left: calc(5 * var(--u));
+    bottom: calc(14 * var(--u));
+  }
+  #dialogue .facts {
+    left: calc(5 * var(--u));
+    right: calc(5 * var(--u));
+    width: auto;
+  }
+}
+/* a capture (stills, videos) steps frames faster or slower than the wall clock, and CSS animations run on the wall
+   clock: there the card is drawn complete from its first frame */
+body.capture #dialogue,
+body.capture #dialogue.show .rc,
+body.capture #dialogue.show .side,
+body.capture #dialogue .portrait.boot svg {
+  animation: none;
+  transition: none;
+}
+body.capture #dialogue .bootscan,
+body.capture #dialogue .bootlabel {
+  display: none;
+}
+/* a small screen: the pips sit above the chip, not behind it */
+@media (max-height: 520px), (max-width: 760px) {
+  #dialogue .foot {
+    bottom: calc(15 * var(--u));
+  }
+}
+/* a small wide card (#210: the site's stage on a phone, a phone on its side). The text's px floors make it large
+   next to the card, so the words start at the top instead of the middle, the line takes the room it needs, and the
+   foot and the chip share the bottom row: the chip says PLAN only, and a touch screen has no SPACE key to hint at. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1), (max-width: 760px) and (min-aspect-ratio: 1/1) {
+  #dialogue .body {
+    top: calc(4 * var(--u));
+    right: calc(3 * var(--u));
+    transform: none;
+    gap: 5px;
+  }
+  #dialogue .mood {
+    font-size: 10px;
+    padding: 3px 7px;
+  }
+  #dialogue .who .kb-mb {
+    --mb-fs: 11px;
+  }
+  #dialogue .line {
+    margin-top: 2px;
+    min-height: 0;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  #dialogue .ctl {
+    top: calc(3 * var(--u));
+    right: calc(3 * var(--u));
+  }
+  #dialogue .skip {
+    min-height: 0;
+    padding: 6px 9px;
+  }
+  #dialogue .hint,
+  #dialogue .more span {
+    display: none;
+  }
+  #dialogue .foot {
+    bottom: calc(3 * var(--u) + 7px);
+    font-size: 10px;
+    gap: 6px;
+    letter-spacing: 0.14em;
+  }
+  #dialogue .foot .pips b {
+    width: 9px;
+    height: 9px;
+    border-width: 1.5px;
+  }
+  #dialogue .more {
+    right: calc(3 * var(--u));
+    bottom: calc(3 * var(--u));
+    padding: 6px 9px;
+  }
+  #dialogue .more i {
+    margin-right: 0.4em;
+  }
+  #dialogue .facts {
+    right: calc(3 * var(--u));
+    bottom: calc(3 * var(--u) + 34px);
+    max-height: 70%;
+    overflow: auto;
+  }
+}
+
+/* ------------------------------------------------------------------ after a round (#211)
+   The round-end card and the win screen, in the round card's style: the winner's portrait on its colour, the name
+   sized to its room (--w: its width in em, round-card.ts cardNameEms), dark ground under every word. */
+
+/* the round score: each fighter's head, name and round pips (round end, win screen) */
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(1 * var(--u)) calc(3.6 * var(--u));
+}
+.score .sc {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(0.9 * var(--u));
+  font-size: max(calc(2.8 * var(--u)), 11px);
+  letter-spacing: 0.04em;
+  color: var(--c);
+  opacity: 0.72;
+}
+.score .sc.lead {
+  opacity: 1;
+}
+.score .sc > i {
+  width: calc(4.4 * var(--u));
+  height: calc(4.4 * var(--u));
+  min-width: 16px;
+  min-height: 16px;
+  flex: none;
+}
+.score .sc > i svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.score .sc > b {
+  font-weight: inherit;
+}
+.score .pp {
+  display: inline-flex;
+  gap: calc(0.6 * var(--u));
+}
+.score .pp u {
+  width: max(calc(2.6 * var(--u)), 9px);
+  height: max(calc(2.6 * var(--u)), 9px);
+  box-sizing: border-box;
+  border: max(calc(0.4 * var(--u)), 1.5px) solid var(--c);
+  border-radius: calc(0.4 * var(--u));
+  text-decoration: none;
+}
+.score .pp u.on {
+  background: var(--c);
+}
+
+/* the round-end card: a band across the screen */
+#callout.re {
+  top: calc(13 * var(--u));
+  font-size: max(calc(2.4 * var(--u)), 11px);
+  line-height: 1.2;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+#callout.re.show {
+  animation: rcin 0.22s ease-out both;
+}
+#callout .re {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(2.2 * var(--u));
+  padding: calc(2.6 * var(--u)) calc(4 * var(--u)) calc(2.8 * var(--u));
+  background: rgba(8, 9, 15, 0.9);
+  border-top: calc(0.5 * var(--u)) solid var(--c);
+  border-bottom: calc(0.5 * var(--u)) solid var(--c);
+}
+#callout .re .who {
+  display: flex;
+  align-items: center;
+  gap: calc(3.2 * var(--u));
+  max-width: 100%;
+  text-align: left;
+}
+#callout .re .pt {
+  flex: none;
+  width: calc(22 * var(--u));
+  height: calc(24 * var(--u));
+  box-sizing: border-box;
+  border-radius: calc(1.4 * var(--u));
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 calc(2.2 * var(--u)), transparent calc(2.2 * var(--u)) calc(4.4 * var(--u))),
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 88%, #fff), color-mix(in srgb, var(--c) 82%, #000));
+}
+#callout .re .pt svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#callout .re .tx {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.2 * var(--u));
+}
+#callout .re .kick {
+  font-size: max(calc(2.6 * var(--u)), 11px);
+  letter-spacing: 0.26em;
+  color: #f4f1ea;
+}
+#callout .re .nm {
+  font-size: min(calc(15 * var(--u)), calc((100vw - 38 * var(--u)) / var(--w, 4)));
+  line-height: 0.92;
+  color: var(--c);
+  text-shadow: calc(0.5 * var(--u)) calc(0.7 * var(--u)) 0 #000;
+  white-space: nowrap;
+}
+#callout .re .sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(1 * var(--u)) calc(1.8 * var(--u));
+}
+#callout .re .verdict {
+  font-size: max(calc(3.4 * var(--u)), 12px);
+  letter-spacing: 0.14em;
+  padding: calc(0.6 * var(--u)) calc(1.8 * var(--u));
+  border-radius: calc(0.7 * var(--u));
+  color: #0b0d14;
+  background: var(--c);
+}
+#callout .re .note {
+  font-size: max(calc(2.4 * var(--u)), 11px);
+  letter-spacing: 0.22em;
+  color: #ffd84a;
+}
+#callout .re .best {
+  font: 700 max(calc(2 * var(--u)), 11px) "Helvetica Neue", system-ui, sans-serif;
+  color: #c9ccd6;
+}
+#callout .re .best b {
+  color: var(--c);
+}
+#callout.re .small {
+  margin-top: calc(1.6 * var(--u));
+  font-size: max(calc(2.4 * var(--u)), 11px);
+  text-shadow: 0 calc(0.3 * var(--u)) 0 var(--shadow);
+}
+
+/* the win screen */
+#celebrate .ws {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: rgba(8, 9, 15, 0.88);
+}
+#celebrate.show .ws {
+  animation: rcin 0.22s ease-out both;
+}
+#celebrate .side {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 38%;
+  background: #05060a;
+  clip-path: polygon(0 0, 100% 0, 79% 100%, 0 100%);
+}
+#celebrate .side::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 calc(2.2 * var(--u)), transparent calc(2.2 * var(--u)) calc(4.4 * var(--u))),
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 88%, #fff), color-mix(in srgb, var(--c) 82%, #000));
+  clip-path: polygon(0 0, 97% 0, 76% 100%, 0 100%);
+}
+#celebrate.show .side {
+  animation: rcside 0.3s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+#celebrate .portrait {
+  position: absolute;
+  left: 0;
+  right: 16%;
+  top: 6%;
+  bottom: 3%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+#celebrate .portrait svg {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  filter: drop-shadow(0 calc(1.2 * var(--u)) 0 rgba(0, 0, 0, 0.35));
+}
+#celebrate .main {
+  position: absolute;
+  left: 37%;
+  right: calc(4 * var(--u));
+  top: calc(3 * var(--u));
+  bottom: calc(3 * var(--u));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(2.6 * var(--u));
+}
+#celebrate .top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--u));
+  min-width: 0;
+}
+#celebrate .tag {
+  font-size: max(calc(3 * var(--u)), 11px);
+  letter-spacing: 0.2em;
+  padding: calc(0.6 * var(--u)) calc(1.8 * var(--u));
+  border-radius: calc(0.7 * var(--u));
+  color: #0b0d14;
+  background: #ffd84a;
+}
+/* the title never runs under anything: as wide as the column at most */
+#celebrate .big {
+  font-size: min(calc(12 * var(--u)), calc((63vw - 6 * var(--u)) / var(--w, 8)));
+  line-height: 0.95;
+  color: var(--c);
+  text-shadow: calc(0.5 * var(--u)) calc(0.7 * var(--u)) 0 #000;
+  white-space: nowrap;
+}
+#celebrate .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(1 * var(--u)) calc(2 * var(--u));
+}
+#celebrate .meta .why {
+  font-size: max(calc(3.2 * var(--u)), 12px);
+  letter-spacing: 0.16em;
+  color: #f4f1ea;
+}
+#celebrate .score {
+  justify-content: flex-start;
+  gap: calc(0.8 * var(--u)) calc(2.6 * var(--u));
+}
+#celebrate .score .sc {
+  font-size: max(calc(2.5 * var(--u)), 11px);
+}
+#celebrate .board {
+  padding: calc(2.2 * var(--u)) calc(2.6 * var(--u));
+  border-radius: calc(1.6 * var(--u));
+  background: rgba(20, 23, 36, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+#celebrate .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(0.4 * var(--u)) calc(2 * var(--u));
+  font-size: max(calc(2.4 * var(--u)), 11px);
+  letter-spacing: 0.25em;
+  margin-bottom: calc(1.2 * var(--u));
+}
+#celebrate .head span {
+  font-size: max(calc(1.5 * var(--u)), 10px);
+  letter-spacing: 0.14em;
+  color: #8a90a6;
+}
+/* a row: rank, head, name with its badge (the points' origin under it), points, points gained */
+#celebrate .row {
+  display: grid;
+  grid-template-columns: calc(3 * var(--u)) calc(5 * var(--u)) minmax(0, 1fr) auto auto;
+  grid-template-areas: "rank face who pts gain" "rank face why pts gain";
+  align-items: center;
+  column-gap: calc(1.6 * var(--u));
+  padding: calc(0.6 * var(--u)) calc(1.4 * var(--u));
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+#celebrate .row.champ {
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  box-shadow: inset calc(0.5 * var(--u)) 0 0 var(--c);
+}
+#celebrate .row .rank {
+  grid-area: rank;
+  font-size: max(calc(2.6 * var(--u)), 11px);
+  color: #8a90a6;
+}
+#celebrate .row > i {
+  grid-area: face;
+  width: calc(5 * var(--u));
+  height: calc(5 * var(--u));
+  min-width: 18px;
+  min-height: 18px;
+}
+#celebrate .row > i svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#celebrate .row .who {
+  grid-area: who;
+  display: flex;
+  align-items: center;
+  gap: calc(1.4 * var(--u));
+  min-width: 0;
+}
+#celebrate .row .name {
+  font-size: max(calc(3.6 * var(--u)), 13px);
+  color: var(--c);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#celebrate .row .who .kb-mb {
+  flex: none;
+}
+#celebrate .row .why {
+  grid-area: why;
+  font: 700 max(calc(1.6 * var(--u)), 10px) "Helvetica Neue", system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: #8a90a6;
+}
+#celebrate .row .why:empty {
+  display: none;
+}
+#celebrate .row .pts {
+  grid-area: pts;
+  font-size: max(calc(5 * var(--u)), 16px);
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+#celebrate .row > em {
+  grid-area: gain;
+  min-width: calc(6 * var(--u));
+  font-style: normal;
+  font-size: max(calc(3 * var(--u)), 12px);
+  color: #ffd84a;
+  text-align: right;
+}
+#celebrate .row > em.zero {
+  color: #5d6275;
+}
+#celebrate .next {
+  margin-top: calc(1.8 * var(--u));
+  padding: calc(1.3 * var(--u));
+}
+/* the corner bars stay out of the win screen */
+body:has(#celebrate.show) #cam,
+body:has(#celebrate.show) #lineup {
+  visibility: hidden;
+}
+/* a small wide screen (the site's stage on a phone, a phone on its side): tighter rows */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1), (max-width: 760px) and (min-aspect-ratio: 1/1) {
+  #celebrate .main {
+    gap: 8px;
+    top: 6px;
+    bottom: 6px;
+  }
+  #celebrate .top {
+    gap: 4px;
+  }
+  #celebrate .tag {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+  #celebrate .meta .kb-mb {
+    --mb-fs: 11px;
+  }
+  #celebrate .meta .why {
+    font-size: 11px;
+  }
+  #celebrate .board {
+    padding: 5px 8px;
+  }
+  #celebrate .head span,
+  #celebrate .row .why,
+  #celebrate .row .who .kb-mb {
+    display: none;
+  }
+  #celebrate .row {
+    padding: 2px 6px;
+  }
+  #celebrate .next {
+    min-height: 0;
+    margin-top: 5px;
+    padding: 6px;
+  }
+  #callout.re {
+    top: calc(6 * var(--u));
+  }
+
+  #callout .re {
+    gap: 5px;
+    padding: 6px 10px;
+  }
+  #callout .re .pt {
+    width: 56px;
+    height: 60px;
+  }
+  #callout .re .nm {
+    font-size: min(calc(15 * var(--u)), calc((100vw - 100px) / var(--w, 4)));
+  }
+  #callout .re .sub .kb-mb {
+    --mb-fs: 11px;
+  }
+  #callout .re .verdict {
+    font-size: 11px;
+  }
+}
+/* a portrait frame (a phone; 1080x1920 video): the colour panel on top, the words and the board under it */
+@media (max-aspect-ratio: 1/1) {
+  #celebrate .side {
+    width: 100%;
+    bottom: auto;
+    height: 36%;
+    clip-path: polygon(0 0, 100% 0, 100% 86%, 0 100%);
+  }
+  #celebrate .side::before {
+    clip-path: polygon(0 0, 100% 0, 100% 83%, 0 97%);
+  }
+  #celebrate .portrait {
+    right: 0;
+    top: 5%;
+    bottom: 12%;
+  }
+  #celebrate .main {
+    left: calc(5 * var(--u));
+    right: calc(5 * var(--u));
+    top: 37%;
+    bottom: calc(4 * var(--u));
+    justify-content: flex-start;
+  }
+  #celebrate .big {
+    font-size: min(calc(15 * var(--u)), calc((100vw - 10 * var(--u)) / var(--w, 8)));
+  }
+  #callout .re .who {
+    flex-direction: column;
+    text-align: center;
+  }
+  #callout .re .tx {
+    align-items: center;
+  }
+  #callout .re .sub {
+    justify-content: center;
+  }
+  #callout .re .nm {
+    font-size: min(calc(17 * var(--u)), calc((100vw - 10 * var(--u)) / var(--w, 4)));
+  }
+}
+/* the band takes the top of a small or upright screen: the camera bar, the chip and the corner buttons wait */
+@media (max-height: 520px), (max-width: 760px), (max-aspect-ratio: 1/1) {
+  body:has(#callout.re.show) #cam,
+  body:has(#callout.re.show) #details-chip,
+  body:has(#callout.re.show) #controls {
+    visibility: hidden;
+  }
+}
+/* a capture steps frames: the screens are drawn complete from their first frame */
+body.capture #callout.re.show,
+body.capture #celebrate.show .ws,
+body.capture #celebrate.show .side {
+  animation: none;
 }

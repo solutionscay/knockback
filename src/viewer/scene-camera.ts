@@ -23,13 +23,23 @@ export interface CameraFrame {
  * (scene-fighters.ts). Width is not capped: View all still shows everyone across the arena.
  */
 export const ALL_MAX_VIEW_HEIGHT = 26;
-const ALL_PAD_X = 3.5;
+/** #204: a little tighter than before (3.5), so the fighters come out larger when they stand apart */
+const ALL_PAD_X = 2.6;
 const ALL_PAD_Y = 2.5;
 /** "view all" must also show a fighter down in a crater (bedrock top is at -7) */
 export const ALL_FLOOR_Y = -6.6;
 
-/** View all target framing for the points to frame (world meters): scale s (px/m) and center (cx, cy). Pure. */
-export function viewAllTarget(pts: readonly { x: number; y: number; frame: boolean }[], W: number, H: number) {
+/** The lowest framed fighter's centre sits this far (m) above the bottom of the view: its feet and the ground it stands on show. */
+export const ALL_BOTTOM_M = 3.2;
+/** ...and this far above the HUD strip when there is one (#204): the strip is the frame's bottom, no margin is lost under it. */
+export const ALL_BOTTOM_STRIP_M = 2.3;
+
+/**
+ * View all target framing for the points to frame (world meters): scale s (px/m) and center (cx, cy). Pure.
+ * `H` is the height of the view the fight has (the screen without the HUD strip, #204); `fullH` the whole screen
+ * (the zoom limits are shares of it, so the strip does not change how large a fighter may get).
+ */
+export function viewAllTarget(pts: readonly { x: number; y: number; frame: boolean }[], W: number, H: number, fullH = H) {
   let x0 = Infinity;
   let x1 = -Infinity;
   let y0 = Infinity;
@@ -44,11 +54,12 @@ export function viewAllTarget(pts: readonly { x: number; y: number; frame: boole
   y0 = Math.max(y0, ALL_FLOOR_Y);
   y1 = Math.max(y1, y0 + 2);
   const spanY = y1 - y0 + ALL_PAD_Y * 2 + 1.5;
-  const s = clamp(Math.min(W / (x1 - x0 + ALL_PAD_X * 2), H / Math.min(spanY, ALL_MAX_VIEW_HEIGHT)), H / 46, H / 11);
+  const s = clamp(Math.min(W / (x1 - x0 + ALL_PAD_X * 2), H / Math.min(spanY, ALL_MAX_VIEW_HEIGHT)), fullH / 46, fullH / 11);
   // anchor near the bottom: the lowest fighter sits ~3 m above the bottom edge; when the fighters span more
   // height than the frame shows, keep the bottom in view (those above get an edge marker)
   const viewH = H / s;
-  const cy = spanY > viewH ? y0 - 3.2 + viewH / 2 : Math.max(y0 - 3.2 + viewH / 2, (y0 + y1) / 2 + 0.8);
+  const low = H < fullH ? ALL_BOTTOM_STRIP_M : ALL_BOTTOM_M;
+  const cy = spanY > viewH ? y0 - low + viewH / 2 : Math.max(y0 - low + viewH / 2, (y0 + y1) / 2 + 0.8);
   return { s, cx: (x0 + x1) / 2, cy, x0, x1, y0, y1 };
 }
 
@@ -72,6 +83,13 @@ export class SceneCamera {
   private activity: number[] = [0, 0, 0, 0];
   private hotspots: { x: number; y: number; w: number }[] = [];
   readonly cam = { x: 0, y: 4, s: 40 };
+  /**
+   * #204: the height (px) of the HUD strip along the bottom of the screen now (0: none). The camera frames the fight
+   * in the screen above it: the strip never covers a fighter or the ground under the lowest one. The game sets the
+   * target (`bottomInset`); the camera eases to it, so the view does not jump when the strip comes and goes.
+   */
+  bottomInset = 0;
+  private inset = 0;
 
   reset() {
     this.trauma = 0;
@@ -117,7 +135,11 @@ export class SceneCamera {
     return Math.max(minS, Math.min(maxS, s));
   }
 
-  render(sim: Sim, world: Container, W: number, H: number, dt: number, alpha: number, xform: XformAt): CameraFrame {
+  render(sim: Sim, world: Container, W: number, fullH: number, dt: number, alpha: number, xform: XformAt): CameraFrame {
+    this.inset += (Math.max(0, Math.min(fullH * 0.4, this.bottomInset)) - this.inset) * (1 - Math.exp(-dt * 6));
+    if (Math.abs(this.inset - this.bottomInset) < 0.5) this.inset = this.bottomInset;
+    // the view the fight has: the screen above the strip
+    const H = fullH - this.inset;
     // Frame the fighters. If they are spread wider than the max zoom-out,
     // frame the busiest window (recent hits, shots, rockets in flight).
     const all = this.camMode.kind === "all" && !this.focus && !this.overview;
@@ -172,7 +194,7 @@ export class SceneCamera {
     let ts: number;
     let ty: number;
     if (all) {
-      ({ s: ts, cy: ty } = viewAllTarget(inView, W, H));
+      ({ s: ts, cy: ty } = viewAllTarget(inView, W, H, fullH));
     } else {
       ts = this.targetScale(x1 - x0 + padX * 2, y1 - y0 + padY * 2 + 1.5, W, H);
       // anchor near the bottom: the lowest fighter sits ~3 m above the bottom edge
@@ -233,8 +255,11 @@ export class SceneCamera {
     const sh = this.trauma * this.trauma;
     const shx = (Math.random() * 2 - 1) * sh * 0.9;
     const shy = (Math.random() * 2 - 1) * sh * 0.9;
+    // the frame as the rest of the viewer reads it (screen y = fullH / 2 + (cy - y) * s): the view's centre is half the
+    // strip above the screen's
+    cy -= this.inset / 2 / s;
     world.scale.set(s);
-    world.position.set(W / 2 - (cx + shx) * s, H / 2 + (cy + shy) * s);
+    world.position.set(W / 2 - (cx + shx) * s, fullH / 2 + (cy + shy) * s);
     world.rotation = (Math.random() * 2 - 1) * sh * 0.012;
     return { cx, cy, s, shx, shy };
   }

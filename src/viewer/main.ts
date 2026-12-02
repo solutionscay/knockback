@@ -11,6 +11,7 @@ import { Game } from "./game";
 import { liveStreamUrl } from "./live-url";
 import { enableVideoMode, setVideoCaption, setVideoTag, TimelineLog, type Timeline } from "./video";
 import { sanitizeEntrances, sanitizeIdentities, sanitizeRecord, sanitizeRuleset, sanitizeSouls, sanitizeSuitUp } from "./sanitize";
+import { portraitSettle } from "./portrait-pick";
 import { EmbedBridge, posOfBeat } from "./embed";
 
 declare global {
@@ -39,8 +40,8 @@ declare global {
       drainSounds: () => LoggedCue[];
       /** callouts over the fight (#10, #11): on screen now, the most ever at once, all shown so far */
       callouts: () => { visible: { kind: string; fighter: number; text: string }[]; peak: number; shown: { kind: string; fighter: number; text: string }[] };
-      /** the HUD plan chip lines (plain text) */
-      planChips: () => string[];
+      /** the HUD strip's cards (plain text: "TROO 12%", "LUG OUT") and the open DETAILS panel's rows (#204) */
+      strip: () => { cards: string[]; details: string[] };
       /** the feet-contact check: one layer group's alpha as drawn this frame (base64, one byte per pixel) */
       mask: (kind: "surface" | "feet" | "bodies", except?: number) => { width: number; height: number; alpha: string };
     };
@@ -103,11 +104,20 @@ addEventListener("message", (e) => {
 mountSoundControls(audio, document.getElementById("controls"));
 // After the celebrate beat the next match starts by itself; ?hold waits for the button.
 game.autoNext = params.has("hold") || capture ? null : 6;
-// Video mode (bun run teaser, docs/video.md): View all the whole time, no zooms, no slow motion, a clean screen.
+// Video mode (bun run teaser, docs/video.md): View all the whole time, no zooms, a clean screen, no DETAILS layer.
 const video = capture && params.has("video");
+// #204: a knockout shows in full everywhere (live and match videos) unless the URL asks for the light one (?ko=lite, the
+// montage: no slow motion and no plate, because its cuts are 2 to 4 s long and its vertical cut crops the frame)
+game.koFull = params.get("ko") !== "lite";
+// ?details or ?details=<seat 1-4>: the DETAILS layer open from the start (stills, capture scripts)
+if (params.has("details") && !video) game.openDetails(Math.max(0, Math.min(3, (Number(params.get("details")) || 1) - 1)));
+// a capture steps frames: an open plan-and-rules panel never holds its card there. ?facts opens the panel (stills)
+game.factsHold = !capture;
+if (params.has("facts") && !video) game.setCardFacts(true);
 if (video) {
   enableVideoMode();
   game.videoMode = true;
+  game.strip.detailsAllowed = false;
   game.scene.camera.camMode = { kind: "all" }; // not saved: the viewer's own choice stays as it was
 }
 const timeline = new TimelineLog();
@@ -155,6 +165,9 @@ window.addEventListener("keydown", (e) => {
     game.advanceDialogue();
   }
   if (e.key === "s" || e.key === "S" || e.key === "Escape") game.skipDialogue();
+  if (e.key === "d" || e.key === "D") game.toggleDetails();
+  if (e.key === "ArrowRight") game.stepDetails(1);
+  if (e.key === "ArrowLeft") game.stepDetails(-1);
   if (e.key === "a" || e.key === "A") game.setCamera({ kind: "auto" });
   if (e.key === "v" || e.key === "V") game.setCamera({ kind: "all" });
   if (e.key >= "1" && e.key <= "4") game.toggleFollow(Number(e.key) - 1);
@@ -247,7 +260,7 @@ if (capture) {
       if (render) app.renderer.render(app.stage);
     },
     async settle() {
-      const art = await Promise.all([plushSettle(), levelSettle()]); // fighter sheets and the theme's terrain
+      const art = await Promise.all([plushSettle(), levelSettle(), portraitSettle()]); // fighter sheets, the theme's terrain, the cards' big portraits
       if (!art.some(Boolean)) return false;
       game.update(0); // place the sprites that just arrived (no time passes)
       app.renderer.render(app.stage);
@@ -298,7 +311,10 @@ if (capture) {
       for (let i = 0; i < m.alpha.length; i += 0x8000) s += String.fromCharCode(...m.alpha.subarray(i, i + 0x8000));
       return { width: m.width, height: m.height, alpha: btoa(s) };
     },
-    planChips: () => [...document.querySelectorAll<HTMLElement>("#lineup .chip .plan")].map((e) => e.textContent ?? ""),
+    strip: () => ({
+      cards: [...document.querySelectorAll<HTMLElement>("#strip .card")].map((e) => `${e.querySelector(".nm")?.textContent ?? ""} ${e.querySelector(".num")?.textContent ?? ""}`),
+      details: [...document.querySelectorAll<HTMLElement>("#details.show .dr")].map((e) => `${e.querySelector("span")?.textContent ?? ""}: ${e.querySelector("b")?.textContent ?? ""}`),
+    }),
     drainSounds() {
       const out = audio.log!.splice(0);
       return out;

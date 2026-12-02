@@ -85,16 +85,16 @@ pre.snip { margin: 0; padding: 12px 64px 12px 12px; background: #000; border-rad
 .wbar { display: flex; align-items: center; gap: 10px; min-height: 34px; margin-bottom: 8px; }
 .wbar .sp { flex: 1; }
 .wbar .meta { color: var(--ink); }
-/* the seat row (seats.ts): each fighter once */
-.seatrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
-.seatrow:empty { display: none; }
-.seat { min-width: 0; padding: 7px 9px; background: var(--slab); border-radius: 2px; border-left: 4px solid var(--c); }
-.seat.auto { border-left-style: dashed; }
-.seat.won { box-shadow: inset 0 0 0 2px var(--c); }
-.seat .st { display: flex; align-items: center; gap: 6px; }
-.seat .sn { font: 900 15px/1.1 var(--display); color: var(--ci, var(--c)); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.seat .sb { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 5px; min-height: 22px; }
-.seat .sb .kb-mb { min-width: 0; flex-wrap: wrap; white-space: normal; row-gap: 0.25em; }
+/* who plays (seats.ts, #210): one line under the stage, the agents only; the strip on the stage shows the fighters */
+.wholine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; font: 700 13px/1.3 var(--text); color: var(--dim); }
+.wholine:empty { display: none; }
+.seat { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; cursor: pointer; }
+.seat .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.seat.auto .dot { background: none; box-shadow: inset 0 0 0 2px var(--c); }
+.seat.won .sn { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.seat .sn { font: 900 14px/1.1 var(--display); color: var(--ci, var(--c)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat a.sn { text-decoration: none; }
+.seat .kb-mb { min-width: 0; }
 /* the feed: one short line per entry */
 
 /* ---------------------------------------------------------------- replay */
@@ -155,7 +155,6 @@ pre.snip { margin: 0; padding: 12px 64px 12px 12px; background: #000; border-rad
   .ahead > svg { width: 72px; height: 72px; }
   /* the camera stays View all on phones: a taller stage so the bots are not tiny */
   .stage { aspect-ratio: 16 / 11; }
-  .seatrow { grid-template-columns: repeat(2, 1fr); }
   .track .pin::after { display: none; }
   .tm { display: none; }
   .rrow { grid-template-columns: 1fr; gap: 6px; }
@@ -186,14 +185,14 @@ pre.snip { margin: 0; padding: 12px 64px 12px 12px; background: #000; border-rad
   .speed button { min-width: 44px; min-height: 44px; font-size: 13px; }
 }
 
-/* the JOIN snippet on a narrow screen: one command per line, scrolled sideways inside its box; Copy above the text */
+/* the JOIN snippet on a narrow screen (#210): the command wraps inside its box, each part on its own line (the
+   address is one of them), so nothing scrolls sideways; Copy sits above the text and copies the one-line command */
 @media (max-width: 760px) {
-  pre.snip { white-space: pre; word-break: normal; overflow-x: auto; min-height: 64px; padding: 20px 84px 20px 14px; font-size: 13px; }
-  /* the text scrolls under Copy: the button is solid with a short fade on its left */
-  .snipwrap .copy:not(.ok) { background: #1c1c1c; box-shadow: -14px 0 12px #000; }
+  pre.snip { white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; overflow-x: hidden; min-height: 64px; padding: 56px 14px 16px; font-size: 13px; }
+  pre.snip .sp { display: block; }
+  pre.snip .sp + .sp { padding-left: 1.2em; }
   .meta { font-size: 12px; }
   .tabbar a { font-size: 12px; }
-  .seat .sb { min-height: 28px; }
   body .kb-mb.xs { --mb-fs: 12px; }
   /* replays: a long model name wraps inside its line-up entry instead of widening the page */
   .rrow .rl > span { white-space: normal; flex-wrap: wrap; max-width: 100%; }
@@ -235,16 +234,28 @@ pre.snip { margin: 0; padding: 12px 64px 12px 12px; background: #000; border-rad
   .lobby .plancard { max-width: none; background: #12151fe8; box-shadow: 0 6px 0 #00000080; }
 }
 
+/* ---------------------------------------------------------------- the replay's plans, round by round (#205) */
+.rfacts { margin-top: 22px; }
+.rfacts h2 { font: 900 18px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 10px; }
+.rfacts h3 { font: 900 13px/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.12em; color: var(--dim); margin: 16px 0 8px; }
+.rf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.rf { background: var(--slab); border-radius: 2px; border-left: 4px solid var(--c); padding: 10px 12px; min-width: 0; }
+.rf h4 { font: 900 15px/1.1 var(--display); text-transform: uppercase; color: var(--ci, var(--c)); margin: 0 0 6px; overflow-wrap: anywhere; }
+.rf dl { margin: 0; display: grid; gap: 5px; }
+.rf dt { font: 800 10px/1.2 var(--text); letter-spacing: 0.12em; color: var(--dim); }
+.rf dd { margin: 1px 0 0; font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.rf .accent dd { font-weight: 800; }
+.rf .dim dd { color: var(--dim); }
+
 /* #85: the plush portraits on the cards (site/bots.ts head(): the portrait's bust) */
 .bh { display: inline-block; flex: none; width: 26px; height: 26px; margin: -6px 6px -6px 0; vertical-align: middle; }
 .bh svg { display: block; width: 100%; height: 100%; }
-.seat .bh { width: 34px; height: 34px; margin: -8px 0 -8px -3px; }
 .rrow .rl .bh { width: 22px; height: 22px; margin: -4px 0; }
 
 
 /* ---------------------------------------------------------------- lobby (#106): the fight is the page */
-/* the stage as big as the screen allows with the seat row still in view */
-.lobby { max-width: max(640px, min(1440px, calc((100vh - 230px) * 16 / 8.6))); }
+/* the stage as big as the screen allows with the lines under it still in view (#210: no seat cards under it) */
+.lobby { max-width: max(640px, min(1560px, calc((100vh - 176px) * 16 / 8.6))); }
 .nextline { margin-top: 10px; font: 700 13px/1.3 var(--text); color: var(--dim); }
 .nextline:empty, .planslot:empty { display: none; }
 .planslot { margin-top: 8px; }

@@ -8,6 +8,7 @@ import type { Sim } from "../sim/sim";
 import type { Entity, SimEvent } from "../sim/sim-types";
 import type { Callout } from "./callouts";
 import { PALETTES } from "./palette";
+import { CHAIN_KEEP, GROUND_KEEP, gradeColor, gradeTint, keepTint } from "./grade";
 import { SceneCamera, type CameraFrame } from "./scene-camera";
 import { CalloutViews } from "./scene-callouts";
 import { SceneEffects } from "./scene-effects";
@@ -165,7 +166,14 @@ export class Scene {
     this.celebrateId = -1;
     this.props.clearDrops();
     this.props.theme = sim.level.theme;
-    this.pal = PALETTES[sim.level.theme];
+    // the background grade (#204, grade.ts): the sky, the hills and the backdrop art go darker and cooler, the ground and
+    // the platforms keep most of their brightness; whatever plays (fighters, pickups, props, shots) keeps its colour
+    const raw = PALETTES[sim.level.theme];
+    this.pal = { ...raw, sky: [gradeColor(raw.sky[0]), gradeColor(raw.sky[1])], hills: [gradeColor(raw.hills[0]), gradeColor(raw.hills[1])] };
+    // the forest's and the cave's rows are tinted to the (graded) hills already; the beach's and space's art has colours of its own
+    this.backdrop.tint = raw.background === "beach" || raw.background === "space" ? gradeTint(raw.sky[1]) : 0xffffff;
+    this.terrainLayer.tint = keepTint(GROUND_KEEP);
+    this.chainLayer.tint = this.chainFront.tint = keepTint(CHAIN_KEEP);
     this.seaLevel = lowestGround(sim.grid);
     if (this.terrainView) this.terrainView.container.destroy({ children: true });
     void levelRound(sim.level.theme); // the theme's terrain art (the view draws once it arrives)
@@ -509,6 +517,20 @@ export class Scene {
 
   float(text: string, x: number, y: number, color: number, scale: number) {
     this.effects.float(text, x, y, color, scale);
+  }
+
+  /**
+   * #204: word tags over the fight (weapon and pickup names, "SNIPED!", "FORCE FIELD"). Off: only damage numbers
+   * float; the words are plan and item text, which lives in the DETAILS layer. The game turns it on with the layer.
+   */
+  set words(on: boolean) {
+    this.effects.words = on;
+  }
+
+  /** Where a world point (m, y up) is on screen now (px), from the last drawn frame. */
+  screenOf(x: number, y: number): { x: number; y: number } | null {
+    const f = this.lastFrame;
+    return f ? { x: this.W / 2 + (x - f.cx) * f.s, y: this.H / 2 + (f.cy - y) * f.s } : null;
   }
 
   /** where the page's fight HUD ends (screen px from the canvas top): callouts stay below it (#132) */

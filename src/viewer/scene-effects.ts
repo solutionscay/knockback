@@ -280,10 +280,8 @@ export class SceneEffects {
         if (e.cause === "ringout") {
           const dx = -Math.sign(e.x) * 0.3;
           this.fx.beam(clamp(e.x, -36, 36), Math.max(e.y, -8), e.y < -9 ? dx : -Math.sign(e.x), e.y < -9 ? 1 : 0.25, f.color);
-          this.float("RING OUT!", clamp(e.x, -30, 30), Math.max(e.y, -4) + 4, f.color, 1.8);
         } else {
           this.fx.burst(e.x, e.y, f.color);
-          this.float("K.O.", e.x, e.y + 2, f.color, 1.8);
         }
         camera.addShake(0.9);
         this.screenFlash = Math.max(this.screenFlash, 0.3);
@@ -345,7 +343,11 @@ export class SceneEffects {
     return { bigHit };
   }
 
+  /** #204: off = only numbers float (damage); word tags need the DETAILS layer open */
+  words = false;
+
   float(text: string, x: number, y: number, color: number, scale: number) {
+    if (!this.words && !/^\d+$/.test(text)) return;
     const t = new Text({
       text,
       style: {

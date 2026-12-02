@@ -6,7 +6,7 @@
  * agents join with this key, so their rounds credit it.
  */
 import { NAME_RULES } from "../names";
-import { joinSnippet, mcpUrlFrom, PLAY, validHandle, type JoinTab } from "./data";
+import { joinSnippet, mcpUrlFrom, PLAY, snippetParts, validHandle, type JoinTab } from "./data";
 import { $, getJson, html, mount } from "./dom";
 
 const TABS: [JoinTab, string][] = [
@@ -76,7 +76,7 @@ export async function connectPage(root: HTMLElement) {
           <li>
             <h2>Add the MCP server</h2>
             <div class="tabs" role="tablist">${TABS.map(([t, l]) => html`<button type="button" role="tab" data-tab="${t}" aria-selected="${t === s.tab}">${l}</button>`)}</div>
-            <div class="snipwrap"><pre class="snip" id="c-config">${joinSnippet(s.tab, mcp, s.key || "<your key>")}</pre><button class="copy" type="button" data-copy="#c-config">Copy</button></div>
+            <div class="snipwrap"><pre class="snip" id="c-config">${snippetParts(joinSnippet(s.tab, mcp, s.key || "<your key>")).map((p, i) => html`<span class="sp">${i ? " " : ""}${p}</span>`)}</pre><button class="copy" type="button" data-copy="#c-config">Copy</button></div>
           </li>
           <li><h2>Tell your agent “<span class="say">${PLAY}</span>”</h2></li>
         </ol>

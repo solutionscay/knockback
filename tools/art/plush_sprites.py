@@ -307,6 +307,7 @@ def main():
     ap.add_argument("--samples", type=int, default=24)
     ap.add_argument("--hair", type=float, default=0.15)
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--portrait", action="store_true", help="only each sheet's first frame, facing R: the parts of the big portrait (render-portrait.sh)")
     a = ap.parse_args(argv)
     t0 = time.time()
     pa.SPRITE = True
@@ -411,6 +412,8 @@ def main():
     times = []
     for name in [s for s in a.sheets.split(",") if s]:
         loop, idx, kind = SHEETS[name]
+        if a.portrait:
+            idx = idx[:1]
         start = pa.LOOPS[loop][0]
         wname = loop if kind in ("sleeve", "weapon") else None
         mark = name[5:] if kind == "mark" else None
@@ -455,7 +458,7 @@ def main():
                 fm["angle"] = round(math.atan2(q1[1] - q0[1], q1[0] - q0[0]), 4)
             frames_meta.append(fm)
         t = time.time()
-        for facing in FACINGS:
+        for facing in (("R",) if a.portrait else FACINGS):
             set_facing(facing)
             for layer in ("tint", "fixed"):
                 mine = {o for o in show if is_tint(o) == (layer == "tint")}
@@ -483,7 +486,7 @@ def main():
         times.append((name, len(idx), dt))
         meta["sheets"][name] = {"loop": loop, "src": idx, "kind": kind, "ground": ground, "frames": frames_meta}
         json.dump(meta, open(meta_path, "w"), indent=1)
-        print("SHEET %s %d frames x 2 layers x 2 facings %.1fs" % (name, len(idx), dt), flush=True)
+        print("SHEET %s %d frames x 2 layers x %d facings %.1fs" % (name, len(idx), 1 if a.portrait else 2, dt), flush=True)
     for o in every:
         o.is_holdout = False
     with open(os.path.join(a.out, "times.txt"), "a") as fh:

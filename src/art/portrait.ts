@@ -22,23 +22,44 @@ import { SvgPen } from "./svgPen";
 export type Mood = "fight" | "win" | MoraleState | "hit" | "stun" | "ko";
 
 type Pt = readonly number[];
-const PPM = PORTRAIT.ppm;
-const G = PORTRAIT.ground;
-/** cell pixels -> the fighter's local meters (feet on y = FEET_Y, y down) */
-const meters = (q: Pt): [number, number] => [(q[0]! - G[0]!) / PPM, FEET_Y + (q[1]! - G[1]!) / PPM];
+interface PartImg { x: number; y: number; w: number; h: number; tint: string; fixed: string }
+type BonePart = PartImg & { head: readonly Pt[]; torso: readonly Pt[] };
+/**
+ * One set of portrait parts: the body and every mark, each a tint and a fixed layer (an image URL or a data URI),
+ * with their anchors in the set's cell pixels. Two sets exist: PORTRAIT (portraits.ts: 80 px per meter, inside the
+ * script, for every page and the server) and the big one (#210: viewer/art/plush/portrait-hd.ts, 480 px per meter,
+ * loaded by the viewer when a portrait is drawn large).
+ */
+export interface PortraitParts {
+  ppm: number;
+  ground: Pt;
+  body: BonePart & { visor: readonly Pt[] };
+  marks: { readonly [mark: string]: BonePart | undefined };
+}
+
 const inv = (m: Mat): Mat => {
   const det = m[0] * m[3] - m[1] * m[2];
   return [m[3] / det, -m[1] / det, -m[2] / det, m[0] / det, (m[2] * m[5] - m[3] * m[4]) / det, (m[1] * m[4] - m[0] * m[5]) / det];
 };
 /** the affine frame of a bone's three projected anchors (center, +x, +z), in local meters */
-const anchor = (pts: readonly Pt[]): Mat => {
-  const [c, x, z] = pts.map(meters) as [[number, number], [number, number], [number, number]];
+const anchor = (pts: readonly (readonly [number, number])[]): Mat => {
+  const [c, x, z] = pts as [[number, number], [number, number], [number, number]];
   return [x[0] - c[0], x[1] - c[1], z[0] - c[0], z[1] - c[1], c[0], c[1]];
 };
 const f3 = (n: number) => +n.toFixed(4);
 const mat = (m: Mat) => `matrix(${m.map(f3).join(" ")})`;
 
-const FACE_M = faceMatrix(PORTRAIT.body.visor.map(meters));
+interface Geom { meters: (q: Pt) => [number, number]; ppm: number; face: Mat }
+const geoms = new WeakMap<PortraitParts, Geom>();
+/** A set's geometry: cell pixels -> the fighter's local meters (feet on y = FEET_Y, y down), and the visor's matrix. */
+function geom(p: PortraitParts): Geom {
+  let g = geoms.get(p);
+  if (!g) {
+    const meters = (q: Pt): [number, number] => [(q[0]! - p.ground[0]!) / p.ppm, FEET_Y + (q[1]! - p.ground[1]!) / p.ppm];
+    geoms.set(p, (g = { meters, ppm: p.ppm, face: faceMatrix(p.body.visor.map(meters)) }));
+  }
+  return g;
+}
 
 /** The gradient map as an SVG filter: luminance -> the fighter's ramp (deep shadow, shadow, color, highlight). */
 function rampFilter(id: string, color: number): string {
@@ -54,47 +75,67 @@ function rampFilter(id: string, color: number): string {
   return `<filter id="${id}" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix type="matrix" values="0.299 0.587 0.114 0 0 0.299 0.587 0.114 0 0 0.299 0.587 0.114 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="${table(0)}"/><feFuncG type="table" tableValues="${table(1)}"/><feFuncB type="table" tableValues="${table(2)}"/></feComponentTransfer></filter>`;
 }
 
-interface PartImg { x: number; y: number; w: number; h: number; tint: string; fixed: string }
 /** One part's two layers, placed in local meters (its cell position), the tint one through the ramp filter. */
-function layers(p: PartImg, filter: string): string {
-  const [x, y] = meters([p.x, p.y]);
-  const w = f3(p.w / PPM), h = f3(p.h / PPM);
+function layers(p: PartImg, filter: string, g: Geom): string {
+  const [x, y] = g.meters([p.x, p.y]);
+  const w = f3(p.w / g.ppm), h = f3(p.h / g.ppm);
   const at = `x="${f3(x)}" y="${f3(y)}" width="${w}" height="${h}" preserveAspectRatio="none"`;
   return `<image ${at} href="${p.tint}" filter="url(#${filter})"/><image ${at} href="${p.fixed}"/>`;
 }
 
 /** A mark's layers, moved from its render pose onto the body's head (torso) anchors. */
-function markSvg(m: Mark, filter: string): string {
-  const mk = (PORTRAIT.marks as Record<string, (PartImg & { head: readonly Pt[]; torso: readonly Pt[] }) | undefined>)[m];
+function markSvg(m: Mark, filter: string, parts: PortraitParts, g: Geom): string {
+  const mk = parts.marks[m];
   if (!mk) return "";
   const bone = TORSO_MARKS.has(m) ? "torso" : "head";
-  const t = mul(anchor(PORTRAIT.body[bone]), inv(anchor(mk[bone])));
-  return `<g transform="${mat(t)}">${layers(mk, filter)}</g>`;
+  const t = mul(anchor(parts.body[bone].map(g.meters)), inv(anchor(mk[bone].map(g.meters))));
+  return `<g transform="${mat(t)}">${layers(mk, filter, g)}</g>`;
+}
+
+/** The height of a portrait's view in game meters: a whole bot, or the head only. */
+const VIEW_H = { full: 2.3, bust: 1.2 } as const;
+
+/**
+ * Which set of parts a portrait needs (#210): "hd" when the small set would be scaled up by more than a quarter.
+ * `cssHeight`: the height the portrait is drawn at (CSS px); `dpr`: device pixels per CSS px. The small set holds
+ * 80 px per meter: a whole bot is 184 px tall, a head 96 px.
+ */
+export function portraitDetail(cssHeight: number, dpr: number, lod: Lod = "full"): "sd" | "hd" {
+  const native = (lod === "tiny" ? VIEW_H.bust : VIEW_H.full) * PORTRAIT.ppm;
+  const need = Math.max(0, cssHeight) * Math.max(1, dpr || 1);
+  return need > native * 1.25 ? "hd" : "sd";
+}
+
+/** The image URLs a fighter's portrait loads from a set of parts (the body, its mark and its minor mark). */
+export function portraitImages(id: Pick<Identity, "mark" | "minor">, parts: PortraitParts): string[] {
+  const of = (p: PartImg | undefined) => (p ? [p.tint, p.fixed] : []);
+  return [...of(parts.body), ...of(parts.marks[id.mark]), ...(id.minor && id.minor !== "none" ? of(parts.marks[id.minor]) : [])];
 }
 
 let seq = 0;
 /** A whole bot; the bust is the head only (for small HUD chips). */
-const VIEW_FULL = "-0.86 -1.32 1.74 2.3";
+const VIEW_FULL = `-0.86 -1.32 1.74 ${VIEW_H.full}`;
 
 /**
  * The portrait of a fighter's identity. `lod` "tiny" is for small chips: the head only, square dots. `t` picks the
- * moment (blink, spinner, KO frame).
+ * moment (blink, spinner, KO frame). `parts`: the set of images (the small set by default; portraitDetail picks).
  */
-export function portraitSvg(id: Identity, mood: Mood = "fight", lod: Lod = "full", t = 0.3): string {
+export function portraitSvg(id: Identity, mood: Mood = "fight", lod: Lod = "full", t = 0.3, parts: PortraitParts = PORTRAIT): string {
+  const g = geom(parts);
   const face: FaceMood = mood === "fight" ? "confident" : mood;
   const bust = lod === "tiny";
   const fid = `kbp${(hash(id.name) >>> 0).toString(36)}${(++seq).toString(36)}`;
   const minor = id.minor ?? "none";
   const pen = new SvgPen();
   drawVisor(pen, id, faceFor(face, t, hash(id.name), id.eyes, { lookX: bust ? 0 : 1, koT: 1.2 }), lod, false);
-  const behind = BEHIND_MARKS.has(id.mark) ? markSvg(id.mark, fid) : "";
-  const front = BEHIND_MARKS.has(id.mark) ? "" : markSvg(id.mark, fid);
-  const minorSvg = minor !== "none" ? markSvg(minor, fid) : "";
+  const behind = BEHIND_MARKS.has(id.mark) ? markSvg(id.mark, fid, parts, g) : "";
+  const front = BEHIND_MARKS.has(id.mark) ? "" : markSvg(id.mark, fid, parts, g);
+  const minorSvg = minor !== "none" ? markSvg(minor, fid, parts, g) : "";
   let view = VIEW_FULL;
   if (bust) {
-    const [cx, cy] = meters(PORTRAIT.body.head[0]!);
-    view = `${f3(cx - 0.62)} ${f3(cy - 0.78)} 1.24 1.2`;
+    const [cx, cy] = g.meters(parts.body.head[0]!);
+    view = `${f3(cx - 0.62)} ${f3(cy - 0.78)} 1.24 ${VIEW_H.bust}`;
   }
   const shadow = bust ? "" : `<ellipse cx="0" cy="0.86" rx="0.5" ry="0.06" fill="rgba(0,0,0,.4)"/>`;
-  return `<svg viewBox="${view}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${rampFilter(fid, id.color)}</defs>${shadow}${behind}${layers(PORTRAIT.body, fid)}${minorSvg}<g transform="${mat(FACE_M)}">${pen.toSvg()}</g>${front}</svg>`;
+  return `<svg viewBox="${view}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${rampFilter(fid, id.color)}</defs>${shadow}${behind}${layers(parts.body, fid, g)}${minorSvg}<g transform="${mat(g.face)}">${pen.toSvg()}</g>${front}</svg>`;
 }

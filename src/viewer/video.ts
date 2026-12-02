@@ -8,13 +8,14 @@
  */
 
 const CSS = `
-body.video #cam, body.video #controls, body.video #dialogue .skip, body.video #dialogue .hint { display: none !important; }
+body.video #cam, body.video #controls, body.video #dialogue .skip, body.video #dialogue .hint, body.video #dialogue .more, body.video #dialogue .facts { display: none !important; }
 #video-caption { position: absolute; left: 50%; transform: translateX(-50%); z-index: 20; display: none; text-align: center;
   background: rgba(8, 10, 20, 0.86); border-radius: 2.2vh; padding: 1.4vh 3.6vh; color: #fff; font-weight: 800;
   font-family: "Helvetica Neue", Arial, system-ui, sans-serif; width: max-content; max-width: 86vw; text-wrap: balance; }
 #video-caption.show { display: block; }
 #video-caption.start { top: 9vh; font-size: min(4.6vh, 6.4vw); }
-@media (orientation: portrait) { #video-caption.start { top: 30vh; } }
+body:has(#dialogue.show) #video-caption.start { top: 3vh; }
+@media (orientation: portrait) { #video-caption.start { top: 30vh; } body:has(#dialogue.show) #video-caption.start { top: auto; bottom: 13vh; } }
 #video-caption.end { bottom: 7vh; }
 #video-caption.end b { display: block; color: #ffd23f; font-size: min(6.4vh, 11vw); letter-spacing: 0.02em; }
 #video-caption.end span { display: block; color: #dce2f0; font-size: min(3.4vh, 5.6vw); margin-top: 0.4vh; }
