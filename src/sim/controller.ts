@@ -20,6 +20,8 @@ import { type Sim } from "./sim";
 import { NO_INPUT, isPickupWeapon, isPrecision, type Fighter, type Input, type Stance, type Strategy, type Weapon } from "./sim-types";
 import { lowOnAmmo } from "./sim-items";
 import { FieldTactics, fightsClose, shieldedFrom } from "./controller-field";
+import { Senses } from "./senses";
+import { SkillLog } from "./skills";
 
 /** Weapons that are for close range anyway: saving their last uses for later means nothing (#95). */
 const CLOSE_WEAPONS: readonly Weapon[] = ["bat", "hammer", "freezegun", "flamethrower", "lightning", "shotgun"];
@@ -70,6 +72,10 @@ export class Controller {
   readonly field = new FieldTactics();
   /** the fighter aimed at this tick (the target, or a reflex or spotted rival), or -1 */
   aimId = -1;
+  /** what this fighter knows this tick (#218): threats, chances, the one route plan */
+  readonly senses = new Senses();
+  /** how each skill is going (#218): running, done, or failed with a reason */
+  readonly skills = new SkillLog();
 
   get goal() {
     return this.navigation.goal;
@@ -133,9 +139,10 @@ export class Controller {
    * Called for every hit this fighter takes (from Fight, in event order: deterministic).
    * Repeated hits from behind by a non-target trigger the reflex.
    */
-  onHit(src: number, behind: boolean, _damage: number, tick: number, ruleset: Ruleset = CLASSIC) {
+  onHit(src: number, behind: boolean, _damage: number, tick: number, ruleset: Ruleset = CLASSIC, cause = "") {
     const reflex = ruleset.tactics.reflex;
     this.lastTaken = tick;
+    this.senses.noteHit(src, cause, tick);
     this.field.onHit(tick, _damage);
     const log = this.hitLog;
     if (!log.length || log[log.length - 1]!.src !== src || log[log.length - 1]!.tick !== tick) log.push({ src, tick, behind });
@@ -221,7 +228,7 @@ export class Controller {
         score = dist;
     }
     // a rival with no route to it comes after the ones we can get to (#69: no waiting at a ledge)
-    const plan = me.surface >= 0 && foes.length > 1 ? sim.nav.fighterPlan(sim.grid, me.surface, p.x) : null;
+    const plan = foes.length > 1 ? this.senses.route : null;
     const noRoute = (o: Fighter) => !!plan && o.surface >= 0 && plan.cost[o.surface] === Infinity;
     // #40: a rival inside a force field I am not in comes after the others, unless I fight up close (I walk in)
     const shielded = (o: Fighter) => foes.length > 1 && !fightsClose(me) && shieldedFrom(sim, me, o) ? sim.ruleset.tactics.forceField.protectedCost : 0;
@@ -328,6 +335,18 @@ export class Controller {
   }
 
   think(sim: Sim): Input {
+    // the world stands still while a controller thinks: the same route search is answered once (#218)
+    const nav = sim.nav;
+    nav.hold();
+    try {
+      this.senses.begin(sim, sim.fighters[this.fighterId]!);
+      return this.act(sim);
+    } finally {
+      nav.release();
+    }
+  }
+
+  private act(sim: Sim): Input {
     const input = this.decide(sim);
     // ledge safety (#69) on the final input: combat moves come after steering
     const me = sim.fighters[this.fighterId]!;
@@ -346,13 +365,13 @@ export class Controller {
       // no idle gaps (#69): a target we can neither reach nor shoot is left for one we can
       const target = this.targetId >= 0 ? sim.fighters[this.targetId]! : null;
       if (this.navigation.watchIdle(sim, me, input, target) && target && sim.alive().length > 2 && me.surface >= 0 && target.surface >= 0 &&
-        sim.nav.fighterPlan(sim.grid, me.surface, sim.pos(me).x).cost[target.surface] === Infinity) {
+        this.senses.route!.cost[target.surface] === Infinity) {
         this.unreachable.set(target.id, sim.tick + sim.ruleset.tactics.patience.skipTicks);
         this.nextRetarget = 0;
       }
       // going nowhere (#88): back off and plan around the spot; a target with no route is left for another
       if (this.navigation.watchNowhere(sim, me, input, target) && target && sim.alive().length > 2 && me.surface >= 0 && target.surface >= 0 &&
-        sim.nav.fighterPlan(sim.grid, me.surface, sim.pos(me).x).cost[target.surface] === Infinity) {
+        this.senses.route!.cost[target.surface] === Infinity) {
         this.unreachable.set(target.id, sim.tick + sim.ruleset.tactics.patience.skipTicks);
         this.nextRetarget = 0;
       }
@@ -394,7 +413,7 @@ export class Controller {
     const target = this.targetId >= 0 ? sim.fighters[this.targetId] : undefined;
     if (!target || !target.alive || target.removed || me.surface < 0 || target.surface < 0) return [];
     const mp = sim.pos(me), tp = sim.pos(target);
-    if (sim.nav.fighterPlan(sim.grid, me.surface, mp.x).cost[target.surface] !== Infinity) return [];
+    if (this.senses.route!.cost[target.surface] !== Infinity) return [];
     const dist = length2D(tp.x - mp.x, tp.y - mp.y);
     const reach = (w: Weapon) => sim.ruleset.tactics.weapons.reach[w].max;
     if (reach(me.weapons[1]) >= dist) return [];
@@ -532,7 +551,7 @@ export class Controller {
     }
     // a target with no path and no line of sight for long: pick someone else for a while
     const tSurf = target.surface;
-    const reachable = surf && tSurf >= 0 ? sim.nav.fighterPlan(sim.grid, me.surface, mp.x).cost[tSurf] !== Infinity : true;
+    const reachable = surf && tSurf >= 0 ? this.senses.route!.cost[tSurf] !== Infinity : true;
     // no route and nothing to hit it with from here (#69: a target in sight across a gap counts too)
     this.noReach = !reachable && !choice?.shot && !(los && !choice) ? this.noReach + 1 : 0;
     if (this.noReach > sim.ruleset.tactics.patience.unreachTicks && sim.alive().length > 2) {
@@ -541,7 +560,12 @@ export class Controller {
       this.noReach = 0;
     }
     // trapped in a pocket (#100): climb or dig out toward open floor, unless there is a shot to take from here
-    if (!flying && !choice?.shot && this.escape.act(sim, me, input)) return input;
+    if (!flying && !choice?.shot && this.escape.act(sim, me, input)) {
+      this.skills.set("escape", "running", this.escape.digging(sim) ? "digging out" : "climbing out", sim.tick);
+      return input;
+    }
+    const left = this.escape.ended(sim.tick);
+    if (left) this.skills.set("escape", left.out ? "done" : "failed", left.out ? "" : "gave up", sim.tick);
     // stranded (#88): no route and nothing that reaches - dig toward the target through what is in the way
     // ...unless bare-handed with a weapon to go for (#109): the weapon first
     const forWeapon = me.weapons[1] === "fist" && this.navigation.goal?.item !== undefined;
@@ -568,6 +592,7 @@ export class Controller {
       const stance = this.stanceNow(sim);
       const goal = this.navigation.goal;
       const atGoal = !goal || (goal.surface === me.surface && Math.abs(goal.x - mp.x) < 1);
+      this.skills.set("attack", choice.shot ? "running" : "failed", choice.shot ? choice.weapon : los ? "no shot" : "no line", sim.tick);
       return playCombatChoice(sim, me, input, choice, this.aimNoise, !flying && !flank, stance === "rush" || stance === "flank" ? "move" : atGoal ? "steady" : "transit");
     }
 

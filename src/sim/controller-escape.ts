@@ -85,6 +85,17 @@ export class Escape {
     return this.active;
   }
 
+  /** In a round of digging now (the skill report says which half of the escape this is). */
+  digging(sim: Sim): boolean {
+    return sim.tick < this.digUntil;
+  }
+
+  /** The escape that ended on `tick`, if one did (the skill report: out, or gave up). */
+  ended(tick: number): { out: boolean } | null {
+    const last = this.log[this.log.length - 1];
+    return last && last.end === tick ? { out: last.out } : null;
+  }
+
   /** Re-measure every checkTicks (staggered by seat); true while trapped for confirmTicks. */
   private trapped(sim: Sim, me: Fighter): boolean {
     if (sim.tick < this.nextCheck) return this.trappedSince >= 0 && sim.tick - this.trappedSince >= ESCAPE.confirmTicks;

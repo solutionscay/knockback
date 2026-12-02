@@ -4,7 +4,6 @@ import type { Fighter, Input, Weapon } from "./sim-types";
 
 type Point = { x: number; y: number };
 
-import { WALL_PURSUIT } from "./controller-tuning";
 
 
 export class WallPursuit {
