@@ -23,7 +23,7 @@ import { sanitizeDecision, sanitizePlanUpdate } from "./sanitize";
 import type { PlanUpdate } from "../sim/fight";
 import { Scene } from "./scene";
 import type { CamMode } from "./scene-camera";
-import { hideControl, showControl, hideEntranceBanner, renderEntrance, showEntranceBanner, celebrateHtml, dialogueHtml, dialogueFacts, loadCamera, loadTally, pipsHtml, recapHtml, renderCamBar, renderDialogueLine, renderRoundClock, restart, saveCamera, saveTally, type Hud } from "./game-hud";
+import { hideControl, showControl, hideEntranceBanner, renderEntrance, showEntranceBanner, celebrateHtml, dialogueHtml, dialogueFacts, loadCamera, loadTally, roundEndHtml, renderCamBar, renderDialogueLine, renderRoundClock, restart, saveCamera, saveTally, type Hud } from "./game-hud";
 import { GamePlans } from "./game-plans";
 import { ensureModelBadgeCss, modelBadgeHtml } from "./model-badge";
 import { AutopilotTrack, sanitizeControl, sanitizeOne, type ControlView } from "./autopilot";
@@ -480,12 +480,10 @@ export class Game {
         const scores = this.tally.add(res);
         for (const s of scores) this.matchPoints[s.fighter]! += s.total;
         saveTally(this.tally);
-        const w = this.match.identities[facts.winner]!;
         const decided = this.match.over;
-        h.callout.innerHTML = `<span class="small">ROUND ${facts.round} · ${res.reason === "time-out" ? "TIME!" : "LAST ONE STANDING"}</span><span style="color:${hex(w.color)}">${esc(w.name.toUpperCase())}!</span><span class="rmodel">${modelBadgeHtml(this.seatLabels()[facts.winner]!, "lg")}</span>${pipsHtml(this.match, "big")}${decided ? `<span class="small">TAKES THE MATCH</span>` : Math.max(...this.match.wins) === this.match.ruleset.round.winsToTake - 1 && this.match.round === this.match.ruleset.round.maxRounds - 1 ? `<span class="small">ONE ROUND LEFT · WINNER TAKES ALL</span>` : ""}`;
-        h.callout.innerHTML += recapHtml(this.match, facts, this.plans.roundFirings, this.plans.roundKos, this.seatLabels());
+        h.callout.innerHTML = roundEndHtml(this.match, facts, res.reason, this.plans.roundFirings, this.plans.roundKos, this.seatLabels(), this.scene.H);
         if (this.match.diverged >= 0) h.callout.innerHTML += `<span class="small diverged">REPLAY DIVERGED IN ROUND ${this.match.diverged}</span>`;
-        restart(h.callout, "show");
+        restart(h.callout, "show re");
         if (decided) this.flow.append(closingBeats());
         else if (this.live) {
           this.waitingRound = this.match.round + 1;
@@ -503,7 +501,7 @@ export class Game {
         const wid = this.match.winner;
         if (!this.videoMode) this.scene.camera.focus = { id: wid, offsetX: -0.24, heightM: 8 };
         this.scene.celebrateId = wid;
-        h.celebrate.innerHTML = celebrateHtml(this.match, this.tally, this.matchPoints, this.matchesPlayed, this.ap.on, this.seatLabels());
+        h.celebrate.innerHTML = celebrateHtml(this.match, this.tally, this.matchPoints, this.matchesPlayed, this.ap.on, this.seatLabels(), this.scene.H);
         this.crowd?.celebrate(h.celebrate, this.match.winner);
         restart(h.celebrate, "show");
         h.celebrate.querySelector<HTMLButtonElement>(".next")?.addEventListener("click", () => this.onNeedNewMatch?.());

@@ -397,48 +397,13 @@ body {
 #celebrate.show {
   pointer-events: auto;
 }
-#celebrate .winner {
-  position: absolute;
-  left: 4vw;
-  top: calc(9 * var(--u));
-  text-align: left;
-}
-#celebrate .winner .portrait {
-  display: none;
-}
-#celebrate .winner .big {
-  font-size: calc(13 * var(--u));
-  line-height: 0.95;
-  color: var(--c);
-  text-shadow: 0 calc(0.8 * var(--u)) 0 var(--shadow);
-  -webkit-text-stroke: calc(0.35 * var(--u)) var(--shadow);
-  paint-order: stroke fill;
-}
-#celebrate .winner .why {
-  margin-top: var(--u);
-  font-size: max(calc(2.4 * var(--u)), 11px);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  opacity: 0.85;
-  text-shadow: 0 calc(0.3 * var(--u)) 0 var(--shadow);
-}
-#celebrate.show .winner {
-  animation: slam 0.5s cubic-bezier(0.15, 1.6, 0.35, 1) both;
-}
-#celebrate .board {
-  position: absolute;
-  right: 4vw;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 44vw;
-  padding: calc(3 * var(--u)) calc(3.4 * var(--u));
-  border-radius: calc(2.4 * var(--u));
-  background: rgba(7, 8, 13, 0.86);
-  box-shadow: 0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.5);
-}
-#celebrate.show .board {
-  animation: boardin 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.35s both;
-}
+
+
+
+
+
+
+
 @keyframes boardin {
   from {
     transform: translate(10vw, -50%);
@@ -449,86 +414,26 @@ body {
     opacity: 1;
   }
 }
-#celebrate .head {
-  font-size: max(calc(2.6 * var(--u)), 11px);
-  letter-spacing: 0.25em;
-  margin-bottom: calc(2 * var(--u));
-}
-#celebrate .head span {
-  display: block;
-  margin-top: calc(0.6 * var(--u));
-  font-size: max(calc(1.5 * var(--u)), 11px);
-  letter-spacing: 0.15em;
-  opacity: 0.55;
-}
-#celebrate .row {
-  display: grid;
-  grid-template-columns: calc(3 * var(--u)) calc(3.2 * var(--u)) calc(10 * var(--u)) 1fr calc(6 * var(--u)) calc(6 * var(--u));
-  grid-template-rows: auto auto;
-  align-items: center;
-  column-gap: calc(1.4 * var(--u));
-  padding: calc(1.1 * var(--u)) calc(1.2 * var(--u));
-  border-radius: calc(1.2 * var(--u));
-  font-size: max(calc(3 * var(--u)), 11px);
-}
-#celebrate .row.champ {
-  background: rgba(255, 255, 255, 0.07);
-  outline: calc(0.25 * var(--u)) solid var(--c);
-}
-#celebrate .row .rank {
-  opacity: 0.5;
-  font-size: max(calc(2.2 * var(--u)), 11px);
-}
-#celebrate .row > i {
-  width: calc(3.2 * var(--u));
-  height: calc(3.2 * var(--u));
-  margin: calc(-0.4 * var(--u)) 0;
-}
-#celebrate .row > i svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-#celebrate .row .name {
-  color: var(--c);
-}
-#celebrate .row .bar {
-  height: calc(1.6 * var(--u));
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-#celebrate .row .bar span {
-  display: block;
-  height: 100%;
-  width: var(--w);
-  background: var(--c);
-  border-radius: 99px;
-}
-#celebrate.show .row .bar span {
-  animation: grow 1.1s cubic-bezier(0.2, 1, 0.3, 1) 0.8s both;
-}
+
+
+
+
+
+
+
+
+
+
+
 @keyframes grow {
   from {
     width: 0;
   }
 }
-#celebrate .row .pts {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-#celebrate .row > em {
-  font-style: normal;
-  color: #ffde4a;
-  font-size: max(calc(2.4 * var(--u)), 11px);
-}
-#celebrate .row > em.zero {
-  color: rgba(255, 255, 255, 0.3);
-}
-#celebrate.show .row > em {
-  animation: countpop 2.2s 1.2s both;
-  animation-name: plus;
-}
+
+
+
+
 @keyframes plus {
   0% {
     opacity: 0;
@@ -543,15 +448,8 @@ body {
     transform: none;
   }
 }
-#celebrate .row .why {
-  grid-column: 3 / 7;
-  font-size: max(calc(1.4 * var(--u)), 11px);
-  letter-spacing: 0.12em;
-  opacity: 0.6;
-}
-#celebrate .row .why:empty {
-  display: none;
-}
+
+
 #celebrate .next {
   margin-top: calc(2.4 * var(--u));
   width: 100%;
@@ -703,44 +601,12 @@ body.capture #controls {
   gap: var(--u);
   align-items: center;
 }
-.pips.pips-small {
-  display: flex;
-  justify-content: center;
-  margin-top: calc(0.5 * var(--u));
-  font-size: max(calc(1.2 * var(--u)), 11px);
-}
-.pips.pips-big {
-  display: flex;
-  justify-content: center;
-  gap: calc(2.4 * var(--u));
-  margin: calc(1.6 * var(--u)) 0 calc(0.6 * var(--u));
-  font-size: max(calc(2.4 * var(--u)), 11px);
-  -webkit-text-stroke: 0;
-  letter-spacing: 0.04em;
-}
-.pip {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(0.5 * var(--u));
-  color: var(--c);
-}
-.pip i {
-  width: 1.1em;
-  height: 1.1em;
-  border-radius: 50%;
-  background: var(--c);
-  display: inline-block;
-}
-.pip b {
-  width: 0.8em;
-  height: 0.8em;
-  border-radius: 0.2em;
-  border: 0.15em solid var(--c);
-  display: inline-block;
-}
-.pip b.on {
-  background: var(--c);
-}
+
+
+
+
+
+
 #clock .r {
   font-size: max(0.55em, 11px);
   letter-spacing: 0.2em;
@@ -760,64 +626,18 @@ body.capture #controls {
   color: #fff3c4;
   text-shadow: 0 calc(0.5 * var(--u)) 0 #000;
 }
-.pips-big .pip i {
-  width: calc(3.4 * var(--u));
-  height: calc(3.4 * var(--u));
-  border-radius: 0;
-  background: none;
-  margin: calc(-0.8 * var(--u)) 0;
-}
-.pips-big .pip i svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-#celebrate .winner .pips.pips-big {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-  max-width: 44vw;
-  margin-left: 0.4vw;
-}
+
+
+
 
 /* ---------------------------------------------------------- AI tags, round recap */
 
-#callout .recap {
-  display: inline-grid;
-  margin-top: calc(1.4 * var(--u));
-  padding: calc(1.2 * var(--u)) calc(2 * var(--u));
-  border-radius: calc(1.4 * var(--u));
-  background: rgba(10, 11, 18, 0.9);
-  font: 700 max(calc(2 * var(--u)), 11px) "Helvetica Neue", system-ui, sans-serif;
-  letter-spacing: 0;
-  -webkit-text-stroke: 0;
-  text-shadow: none;
-  text-align: left;
-  gap: calc(0.5 * var(--u));
-}
-#callout .rr {
-  display: grid;
-  grid-template-columns: calc(1.6 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u)) calc(9 * var(--u)) calc(26 * var(--u));
-  gap: var(--u);
-  align-items: center;
-  color: #e8e4da;
-}
-#callout .rr > i {
-  width: calc(2.4 * var(--u));
-  height: calc(2.4 * var(--u));
-  flex: none;
-}
-#callout .rr > i svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-#callout .rr > b {
-  color: var(--c);
-}
-#callout .rr > em {
-  font-style: normal;
-  color: #ffb0b8;
-}
+
+
+
+
+
+
 #callout .thinking,
 #intro .thinking {
   margin-top: var(--u);
@@ -872,15 +692,8 @@ body.capture #controls {
 }
 /* dialogue card: rules and the reason */
 
-#callout .recap .best {
-  grid-column: 1 / -1;
-  margin-top: calc(0.6 * var(--u));
-  font-size: max(calc(1.6 * var(--u)), 11px);
-  color: #e6e9f2;
-}
-#callout .recap .best b {
-  color: var(--c);
-}
+
+
 
 /* ---------------------------------------------------------- top HUD layout: chips never cover the clock */
 /*
@@ -925,30 +738,12 @@ body.capture #controls {
    column with the badge's row and its nowrap text ran left over the badge ("HOUSE BOTSTS", "HOUROCKET 4/8"). A wide
    chip: the badge; the name and the weapon; the build and the plan. Only the plan (and a long model name) is cut. */
 
-#callout .rmodel {
-  display: block;
-  margin: calc(0.4 * var(--u)) 0 calc(0.8 * var(--u));
-  font-size: 0;
-  text-shadow: none;
-  -webkit-text-stroke: 0;
-}
-#callout .rr {
-  grid-template-columns: calc(1.6 * var(--u)) calc(9 * var(--u)) minmax(calc(14 * var(--u)), calc(24 * var(--u))) calc(9 * var(--u)) calc(9 * var(--u)) calc(26 * var(--u));
-}
-#callout .rr .kb-mb {
-  justify-self: start;
-}
-#celebrate .winner .model {
-  margin: calc(1.2 * var(--u)) 0 calc(0.4 * var(--u)) 0.4vw;
-}
-#celebrate .row {
-  grid-template-rows: auto auto auto;
-}
-#celebrate .row .mdl {
-  grid-column: 3 / 7;
-  line-height: 1;
-  margin-top: calc(0.4 * var(--u));
-}
+
+
+
+
+
+
 /* site pages (#22): the viewer in an iframe (?embed) keeps the fight HUD, without the seed line and match buttons */
 body.embed #seed,
 body.embed #reset,
@@ -961,16 +756,12 @@ body.embed #crowd-tally,
 body.embed #picks-flash,
 body.embed #celebrate .board,
 body.embed #celebrate .crowd,
-body.embed #callout .recap .rr,
-body.embed #callout .rmodel,
 body.embed #cam .lbl,
 body.embed #cam .sep,
 body.embed #cam button.f,
 body.embed #lineup .chip .fn,
 body.embed #lineup .chip .kb-mb,
 body.embed #clock .pips,
-body.embed #celebrate .winner .model,
-body.embed #celebrate .winner .pips,
 body.embed:has(#celebrate.show) #cam,
 body.embed:has(#celebrate.show) #sound,
 body.embed:has(#celebrate.show) #lineup {
@@ -1429,9 +1220,7 @@ body.embed:has(#celebrate.show) #lineup {
     bottom: calc(1.2 * var(--u));
   }
   /* the name column grows with its px floor instead of running under the bar */
-  #celebrate .row {
-    grid-template-columns: calc(3 * var(--u)) calc(2.6 * var(--u)) max-content 1fr calc(6 * var(--u)) calc(6 * var(--u));
-  }
+
 }
 /* portrait: one column; the corner controls go above the camera bar, the dialogue and the boards span the width */
 @media (max-aspect-ratio: 1/1) {
@@ -1444,18 +1233,8 @@ body.embed:has(#celebrate.show) #lineup {
   /* the name row is too narrow to share with SKIP: SKIP sits on the panel's top edge instead */
   
   
-  #celebrate .winner {
-    left: 4vw;
-    right: 4vw;
-  }
-  #celebrate .board {
-    left: 4vw;
-    right: 4vw;
-    width: auto;
-    top: auto;
-    bottom: calc(3 * var(--u) + 96px);
-    transform: none;
-  }
+
+
   @keyframes boardin {
     from {
       transform: translateY(10vw);
@@ -2319,4 +2098,468 @@ body.capture #dialogue .bootlabel {
     max-height: 70%;
     overflow: auto;
   }
+}
+
+/* ------------------------------------------------------------------ after a round (#211)
+   The round-end card and the win screen, in the round card's style: the winner's portrait on its colour, the name
+   sized to its room (--w: its width in em, round-card.ts cardNameEms), dark ground under every word. */
+
+/* the round score: each fighter's head, name and round pips (round end, win screen) */
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(1 * var(--u)) calc(3.6 * var(--u));
+}
+.score .sc {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(0.9 * var(--u));
+  font-size: max(calc(2.8 * var(--u)), 11px);
+  letter-spacing: 0.04em;
+  color: var(--c);
+  opacity: 0.72;
+}
+.score .sc.lead {
+  opacity: 1;
+}
+.score .sc > i {
+  width: calc(4.4 * var(--u));
+  height: calc(4.4 * var(--u));
+  min-width: 16px;
+  min-height: 16px;
+  flex: none;
+}
+.score .sc > i svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.score .sc > b {
+  font-weight: inherit;
+}
+.score .pp {
+  display: inline-flex;
+  gap: calc(0.6 * var(--u));
+}
+.score .pp u {
+  width: max(calc(2.6 * var(--u)), 9px);
+  height: max(calc(2.6 * var(--u)), 9px);
+  box-sizing: border-box;
+  border: max(calc(0.4 * var(--u)), 1.5px) solid var(--c);
+  border-radius: calc(0.4 * var(--u));
+  text-decoration: none;
+}
+.score .pp u.on {
+  background: var(--c);
+}
+
+/* the round-end card: a band across the screen */
+#callout.re {
+  top: calc(13 * var(--u));
+  font-size: max(calc(2.4 * var(--u)), 11px);
+  line-height: 1.2;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+}
+#callout.re.show {
+  animation: rcin 0.22s ease-out both;
+}
+#callout .re {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(2.2 * var(--u));
+  padding: calc(2.6 * var(--u)) calc(4 * var(--u)) calc(2.8 * var(--u));
+  background: rgba(8, 9, 15, 0.9);
+  border-top: calc(0.5 * var(--u)) solid var(--c);
+  border-bottom: calc(0.5 * var(--u)) solid var(--c);
+}
+#callout .re .who {
+  display: flex;
+  align-items: center;
+  gap: calc(3.2 * var(--u));
+  max-width: 100%;
+  text-align: left;
+}
+#callout .re .pt {
+  flex: none;
+  width: calc(22 * var(--u));
+  height: calc(24 * var(--u));
+  box-sizing: border-box;
+  border-radius: calc(1.4 * var(--u));
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 calc(2.2 * var(--u)), transparent calc(2.2 * var(--u)) calc(4.4 * var(--u))),
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 88%, #fff), color-mix(in srgb, var(--c) 82%, #000));
+}
+#callout .re .pt svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#callout .re .tx {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.2 * var(--u));
+}
+#callout .re .kick {
+  font-size: max(calc(2.6 * var(--u)), 11px);
+  letter-spacing: 0.26em;
+  color: #f4f1ea;
+}
+#callout .re .nm {
+  font-size: min(calc(15 * var(--u)), calc((100vw - 38 * var(--u)) / var(--w, 4)));
+  line-height: 0.92;
+  color: var(--c);
+  text-shadow: calc(0.5 * var(--u)) calc(0.7 * var(--u)) 0 #000;
+  white-space: nowrap;
+}
+#callout .re .sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(1 * var(--u)) calc(1.8 * var(--u));
+}
+#callout .re .verdict {
+  font-size: max(calc(3.4 * var(--u)), 12px);
+  letter-spacing: 0.14em;
+  padding: calc(0.6 * var(--u)) calc(1.8 * var(--u));
+  border-radius: calc(0.7 * var(--u));
+  color: #0b0d14;
+  background: var(--c);
+}
+#callout .re .note {
+  font-size: max(calc(2.4 * var(--u)), 11px);
+  letter-spacing: 0.22em;
+  color: #ffd84a;
+}
+#callout .re .best {
+  font: 700 max(calc(2 * var(--u)), 11px) "Helvetica Neue", system-ui, sans-serif;
+  color: #c9ccd6;
+}
+#callout .re .best b {
+  color: var(--c);
+}
+#callout.re .small {
+  margin-top: calc(1.6 * var(--u));
+  font-size: max(calc(2.4 * var(--u)), 11px);
+  text-shadow: 0 calc(0.3 * var(--u)) 0 var(--shadow);
+}
+
+/* the win screen */
+#celebrate .ws {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: rgba(8, 9, 15, 0.88);
+}
+#celebrate.show .ws {
+  animation: rcin 0.22s ease-out both;
+}
+#celebrate .side {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 38%;
+  background: #05060a;
+  clip-path: polygon(0 0, 100% 0, 79% 100%, 0 100%);
+}
+#celebrate .side::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0 calc(2.2 * var(--u)), transparent calc(2.2 * var(--u)) calc(4.4 * var(--u))),
+    linear-gradient(160deg, color-mix(in srgb, var(--c) 88%, #fff), color-mix(in srgb, var(--c) 82%, #000));
+  clip-path: polygon(0 0, 97% 0, 76% 100%, 0 100%);
+}
+#celebrate.show .side {
+  animation: rcside 0.3s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+#celebrate .portrait {
+  position: absolute;
+  left: 0;
+  right: 16%;
+  top: 6%;
+  bottom: 3%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+#celebrate .portrait svg {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  filter: drop-shadow(0 calc(1.2 * var(--u)) 0 rgba(0, 0, 0, 0.35));
+}
+#celebrate .main {
+  position: absolute;
+  left: 37%;
+  right: calc(4 * var(--u));
+  top: calc(3 * var(--u));
+  bottom: calc(3 * var(--u));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(2.6 * var(--u));
+}
+#celebrate .top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--u));
+  min-width: 0;
+}
+#celebrate .tag {
+  font-size: max(calc(3 * var(--u)), 11px);
+  letter-spacing: 0.2em;
+  padding: calc(0.6 * var(--u)) calc(1.8 * var(--u));
+  border-radius: calc(0.7 * var(--u));
+  color: #0b0d14;
+  background: #ffd84a;
+}
+/* the title never runs under anything: as wide as the column at most */
+#celebrate .big {
+  font-size: min(calc(12 * var(--u)), calc((63vw - 6 * var(--u)) / var(--w, 8)));
+  line-height: 0.95;
+  color: var(--c);
+  text-shadow: calc(0.5 * var(--u)) calc(0.7 * var(--u)) 0 #000;
+  white-space: nowrap;
+}
+#celebrate .meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(1 * var(--u)) calc(2 * var(--u));
+}
+#celebrate .meta .why {
+  font-size: max(calc(3.2 * var(--u)), 12px);
+  letter-spacing: 0.16em;
+  color: #f4f1ea;
+}
+#celebrate .score {
+  justify-content: flex-start;
+  gap: calc(0.8 * var(--u)) calc(2.6 * var(--u));
+}
+#celebrate .score .sc {
+  font-size: max(calc(2.5 * var(--u)), 11px);
+}
+#celebrate .board {
+  padding: calc(2.2 * var(--u)) calc(2.6 * var(--u));
+  border-radius: calc(1.6 * var(--u));
+  background: rgba(20, 23, 36, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+#celebrate .head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(0.4 * var(--u)) calc(2 * var(--u));
+  font-size: max(calc(2.4 * var(--u)), 11px);
+  letter-spacing: 0.25em;
+  margin-bottom: calc(1.2 * var(--u));
+}
+#celebrate .head span {
+  font-size: max(calc(1.5 * var(--u)), 10px);
+  letter-spacing: 0.14em;
+  color: #8a90a6;
+}
+/* a row: rank, head, name with its badge (the points' origin under it), points, points gained */
+#celebrate .row {
+  display: grid;
+  grid-template-columns: calc(3 * var(--u)) calc(5 * var(--u)) minmax(0, 1fr) auto auto;
+  grid-template-areas: "rank face who pts gain" "rank face why pts gain";
+  align-items: center;
+  column-gap: calc(1.6 * var(--u));
+  padding: calc(0.6 * var(--u)) calc(1.4 * var(--u));
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+#celebrate .row.champ {
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  box-shadow: inset calc(0.5 * var(--u)) 0 0 var(--c);
+}
+#celebrate .row .rank {
+  grid-area: rank;
+  font-size: max(calc(2.6 * var(--u)), 11px);
+  color: #8a90a6;
+}
+#celebrate .row > i {
+  grid-area: face;
+  width: calc(5 * var(--u));
+  height: calc(5 * var(--u));
+  min-width: 18px;
+  min-height: 18px;
+}
+#celebrate .row > i svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#celebrate .row .who {
+  grid-area: who;
+  display: flex;
+  align-items: center;
+  gap: calc(1.4 * var(--u));
+  min-width: 0;
+}
+#celebrate .row .name {
+  font-size: max(calc(3.6 * var(--u)), 13px);
+  color: var(--c);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#celebrate .row .who .kb-mb {
+  flex: none;
+}
+#celebrate .row .why {
+  grid-area: why;
+  font: 700 max(calc(1.6 * var(--u)), 10px) "Helvetica Neue", system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: #8a90a6;
+}
+#celebrate .row .why:empty {
+  display: none;
+}
+#celebrate .row .pts {
+  grid-area: pts;
+  font-size: max(calc(5 * var(--u)), 16px);
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+#celebrate .row > em {
+  grid-area: gain;
+  min-width: calc(6 * var(--u));
+  font-style: normal;
+  font-size: max(calc(3 * var(--u)), 12px);
+  color: #ffd84a;
+  text-align: right;
+}
+#celebrate .row > em.zero {
+  color: #5d6275;
+}
+#celebrate .next {
+  margin-top: calc(1.8 * var(--u));
+  padding: calc(1.3 * var(--u));
+}
+/* the corner bars stay out of the win screen */
+body:has(#celebrate.show) #cam,
+body:has(#celebrate.show) #lineup {
+  visibility: hidden;
+}
+/* a small wide screen (the site's stage on a phone, a phone on its side): tighter rows */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1), (max-width: 760px) and (min-aspect-ratio: 1/1) {
+  #celebrate .main {
+    gap: 8px;
+    top: 6px;
+    bottom: 6px;
+  }
+  #celebrate .top {
+    gap: 4px;
+  }
+  #celebrate .tag {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+  #celebrate .meta .kb-mb {
+    --mb-fs: 11px;
+  }
+  #celebrate .meta .why {
+    font-size: 11px;
+  }
+  #celebrate .board {
+    padding: 5px 8px;
+  }
+  #celebrate .head span,
+  #celebrate .row .why,
+  #celebrate .row .who .kb-mb {
+    display: none;
+  }
+  #celebrate .row {
+    padding: 2px 6px;
+  }
+  #celebrate .next {
+    min-height: 0;
+    margin-top: 5px;
+    padding: 6px;
+  }
+  #callout.re {
+    top: calc(6 * var(--u));
+  }
+
+  #callout .re {
+    gap: 5px;
+    padding: 6px 10px;
+  }
+  #callout .re .pt {
+    width: 56px;
+    height: 60px;
+  }
+  #callout .re .nm {
+    font-size: min(calc(15 * var(--u)), calc((100vw - 100px) / var(--w, 4)));
+  }
+  #callout .re .sub .kb-mb {
+    --mb-fs: 11px;
+  }
+  #callout .re .verdict {
+    font-size: 11px;
+  }
+}
+/* a portrait frame (a phone; 1080x1920 video): the colour panel on top, the words and the board under it */
+@media (max-aspect-ratio: 1/1) {
+  #celebrate .side {
+    width: 100%;
+    bottom: auto;
+    height: 36%;
+    clip-path: polygon(0 0, 100% 0, 100% 86%, 0 100%);
+  }
+  #celebrate .side::before {
+    clip-path: polygon(0 0, 100% 0, 100% 83%, 0 97%);
+  }
+  #celebrate .portrait {
+    right: 0;
+    top: 5%;
+    bottom: 12%;
+  }
+  #celebrate .main {
+    left: calc(5 * var(--u));
+    right: calc(5 * var(--u));
+    top: 37%;
+    bottom: calc(4 * var(--u));
+    justify-content: flex-start;
+  }
+  #celebrate .big {
+    font-size: min(calc(15 * var(--u)), calc((100vw - 10 * var(--u)) / var(--w, 8)));
+  }
+  #callout .re .who {
+    flex-direction: column;
+    text-align: center;
+  }
+  #callout .re .tx {
+    align-items: center;
+  }
+  #callout .re .sub {
+    justify-content: center;
+  }
+  #callout .re .nm {
+    font-size: min(calc(17 * var(--u)), calc((100vw - 10 * var(--u)) / var(--w, 4)));
+  }
+}
+/* the band takes the top of a small or upright screen: the camera bar, the chip and the corner buttons wait */
+@media (max-height: 520px), (max-width: 760px), (max-aspect-ratio: 1/1) {
+  body:has(#callout.re.show) #cam,
+  body:has(#callout.re.show) #details-chip,
+  body:has(#callout.re.show) #controls {
+    visibility: hidden;
+  }
+}
+/* a capture steps frames: the screens are drawn complete from their first frame */
+body.capture #callout.re.show,
+body.capture #celebrate.show .ws,
+body.capture #celebrate.show .side {
+  animation: none;
 }
