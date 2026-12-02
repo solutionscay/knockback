@@ -8,7 +8,6 @@ import { POINTS, Tally } from "../flow/score";
 import { TICK_RATE } from "../sim/constants";
 import { type Match } from "../sim/match";
 import type { MoraleState, RoundFacts } from "../sim/morale";
-import { behindHitText, topDamager } from "../sim/roundstats";
 import type { Sim } from "../sim/sim";
 import type { Strategy } from "../sim/sim-types";
 import type { Decision } from "../sim/voice";
@@ -18,6 +17,7 @@ import { portraitSvg } from "../art/portrait";
 import { modelBadgeHtml } from "./model-badge";
 import { cardFacts, cardFoot, cardNameEms, cardNameScale } from "./round-card";
 import { sizedPortrait } from "./portrait-pick";
+import { pointsLine, roundEndWords, roundScore, winLine } from "./round-end";
 import type { DetailRow } from "./hud-strip";
 import type { CamMode } from "./scene-camera";
 
@@ -88,36 +88,40 @@ export function renderCamBar(el: HTMLElement, m: CamMode, sim?: Sim) {
     <span class="sep"></span>${chips}`;
 }
 
-export function pipsHtml(match: Match, size: "small" | "big"): string {
-  // #204: round pips only count rounds: a one-round match (every Arena round) has none
-  if (match.ruleset.round.maxRounds <= 1) return "";
-  const pips = match.identities.map((c, i) => {
-    const w = match.wins[i]!;
-    const dots = Array.from({ length: match.ruleset.round.winsToTake }, (_, k) => `<b class="${k < w ? "on" : ""}"></b>`).join("");
-    // the big line (round end, the winner's card) shows each fighter's plush head; the clock's small one a dot
-    const face = size === "big" ? portraitSvg(c, w > 0 && w >= Math.max(...match.wins) ? "win" : "fight", "tiny") : "";
-    return `<span class="pip" style="--c:${hex(c.color)}"><i>${face}</i>${size === "big" ? esc(c.name) : ""}${dots}</span>`;
-  }).join("");
-  return `<span class="pips pips-${size}">${pips}</span>`;
+/** The round score (#211): each fighter's head, name and round pips; empty in a one-round match. */
+export function scoreHtml(match: Match): string {
+  const score = roundScore(match.names, match.wins, match.ruleset.round);
+  if (!score) return "";
+  return `<div class="score">${score.map((e) => {
+    const c = match.identities[e.seat]!;
+    return `<span class="sc${e.lead ? " lead" : ""}" style="--c:${hex(c.color)}"><i>${portraitSvg(c, e.lead ? "win" : "fight", "tiny")}</i><b>${esc(e.name.toUpperCase())}</b><span class="pp">${e.pips.map((on) => `<u class="${on ? "on" : ""}"></u>`).join("")}</span></span>`;
+  }).join("")}</div>`;
 }
 
-/** Short round recap: damage dealt/taken and who hurt each fighter most (from round stats). */
-/** Short round recap: damage dealt/taken and who hurt each fighter most (from round stats); `labels`: who plays each seat. */
-export function recapHtml(match: Match, facts: RoundFacts, firings: RuleFiring[], kos: KoEvent[], labels: (string | null)[] = []): string {
-  const st = facts.stats;
-  const rows = match.identities.map((c, i) => {
-    const dealt = st.damage[i]!.reduce((a, s, j) => a + (j === i ? 0 : s.damage), 0);
-    const took = st.damage.reduce((a, row, j) => a + (j === i ? 0 : row[i]!.damage), 0);
-    const worst = topDamager(st, i);
-    const w = worst >= 0 ? st.damage[worst]![i]! : null;
-    const hurt = w && w.damage >= 8 ? `${esc(match.identities[worst]!.name)} ${Math.round(w.damage)}${behindHitText(w, 1)}` : "";
-    return `<div class="rr" style="--c:${hex(c.color)}"><i>${portraitSvg(c, "fight", "tiny")}</i><b>${esc(c.name)}</b>${modelBadgeHtml(labels[i] ?? null, "xs")}<span>dealt ${Math.round(dealt)}</span><span>took ${Math.round(took)}</span><em>${hurt ? `hurt most by ${hurt}` : ""}</em></div>`;
-  }).join("");
-  // best rule (#11): a rule firing followed within 5 s by a knockout by the same fighter
+/**
+ * The round-end card (#211): the round's winner with its portrait, why it won and the round score. The round's
+ * numbers (damage dealt and taken, who hurt whom most) are not here: the next round card has them behind key D and
+ * the replay page lists them. One line stays for the best rule (#11): a rule that started and led to a knockout.
+ * `labels`: who plays each seat (the model badge); `height`: the screen's height (CSS px), for the portrait's parts.
+ */
+export function roundEndHtml(match: Match, facts: RoundFacts, reason: string, firings: RuleFiring[], kos: KoEvent[], labels: (string | null)[] = [], height = 1080): string {
+  const w = match.identities[facts.winner]!;
+  const r = match.ruleset.round;
+  const words = roundEndWords({ round: facts.round, reason, wins: match.wins, winsToTake: r.winsToTake, maxRounds: r.maxRounds, decided: match.over });
   const br = bestRule(firings, kos);
   const brRule = br ? match.record.rounds[facts.round - 1]?.strategies[br.fighter]?.rules?.[br.rule] : undefined;
   const best = br && brRule ? `<div class="best" style="--c:${hex(match.identities[br.fighter]!.color)}">BEST RULE · <b>${esc(match.names[br.fighter]!)}</b> '${esc(brRule.label)}' → knocked out ${esc(match.names[br.victim]!)}</div>` : "";
-  return `<div class="recap">${rows}${best}</div>`;
+  return `<div class="re" style="--c:${hex(w.color)}">
+      <div class="who">
+        <div class="pt">${sizedPortrait(w, "win", "tiny", height * 0.24)}</div>
+        <div class="tx">
+          <span class="kick">${esc(words.kicker)}</span>
+          <div class="nm" style="--w:${cardNameEms(w.name)}">${esc(w.name.toUpperCase())}</div>
+          <div class="sub"><span class="verdict">${words.verdict}</span>${modelBadgeHtml(labels[facts.winner] ?? null, "md")}</div>
+        </div>
+      </div>
+      ${scoreHtml(match)}${words.note ? `<div class="note">${words.note}</div>` : ""}${best}
+    </div>`;
 }
 
 /** The facts that left the round card (#205), for the fighter of dialogue beat `b`: the card's panel behind key D. */
@@ -169,37 +173,46 @@ export function dialogueHtml(match: Match, facts: readonly DetailRow[], label: s
       </div>`;
 }
 
-export function celebrateHtml(match: Match, tally: Tally, matchPoints: number[], matchesPlayed: number, autopilot: boolean[] = [], labels: (string | null)[] = []): string {
+/**
+ * The win screen (#211): the winner's portrait at the height of the screen on a panel in its colour, as on the round
+ * card; the title, sized to its room so the scoreboard never covers it; the model badge, the result and the round
+ * score; and the session scoreboard: rank, name, points, points gained. Everything sits on the card's dark ground,
+ * so the arena does not show through the words. `height`: the screen's height (CSS px), for the portrait's parts.
+ */
+export function celebrateHtml(match: Match, tally: Tally, matchPoints: number[], matchesPlayed: number, autopilot: boolean[] = [], labels: (string | null)[] = [], height = 1080): string {
   const m = match;
   const w = match.identities[m.winner]!;
-  // an Arena round is a whole fight on its own (one round): no "rounds to" score
-  const single = m.ruleset.round.maxRounds === 1;
-  const why = single ? "last one standing" : m.decidedBy() === "two-wins" ? `${m.wins[m.winner]} rounds to ${Math.max(...m.wins.filter((_, i) => i !== m.winner))}` : "won the deciding round";
-  const best = Math.max(1, ...tally.points);
+  const why = winLine({ wins: m.wins, winner: m.winner, rounds: m.round, maxRounds: m.ruleset.round.maxRounds, decidedBy: m.decidedBy() });
   const rows = tally
     .ranking()
     .map((id, rank) => {
       const c = match.identities[id]!;
       const gained = matchPoints[id]!;
-      const wins = m.wins[id]!;
-      const kos = m.kos[id]!;
-      const parts = [wins ? `${wins} ROUND${wins > 1 ? "S" : ""} +${wins * POINTS.win}` : "", kos ? `${kos} KO +${kos * POINTS.ko}` : ""].filter(Boolean).join(" · ");
-      return `<div class="row${id === m.winner ? " champ" : ""}" style="--c:${hex(c.color)};--w:${(100 * tally.points[id]!) / best}%">
-          <span class="rank">${rank + 1}</span><i>${portraitSvg(c, id === m.winner ? "win" : "fight", "tiny")}</i><span class="name">${esc(c.name)}</span>
-          <span class="bar"><span></span></span><span class="pts">${tally.points[id]}</span>${gained ? `<em>+${gained}</em>` : `<em class="zero">+0</em>`}<span class="mdl">${modelBadgeHtml(labels[id] ?? null, "sm")}</span><span class="why">${parts}${autopilot[id] ? `${parts ? " · " : ""}<b class="autopilot">finished on autopilot</b>` : ""}</span></div>`;
+      const parts = pointsLine(m.wins[id]!, m.kos[id]!, POINTS);
+      return `<div class="row${id === m.winner ? " champ" : ""}" style="--c:${hex(c.color)}">
+          <span class="rank">${rank + 1}</span><i>${portraitSvg(c, id === m.winner ? "win" : "fight", "tiny")}</i>
+          <span class="who"><span class="name">${esc(c.name)}</span>${modelBadgeHtml(labels[id] ?? null, "xs")}</span>
+          <span class="why">${parts}${autopilot[id] ? `${parts ? " · " : ""}<b class="autopilot">finished on autopilot</b>` : ""}</span>
+          <span class="pts">${tally.points[id]}</span>${gained ? `<em>+${gained}</em>` : `<em class="zero">+0</em>`}</div>`;
     })
     .join("");
+  const title = `${w.name.toUpperCase()} WINS`;
   return `
-      <div class="winner" style="--c:${hex(w.color)}">
-        <div class="big">${esc(w.name.toUpperCase())} WINS</div>
-        <div class="model">${modelBadgeHtml(labels[m.winner] ?? null, "xl")}</div>
-        <div class="why">${single ? why : `${why} · ${m.round} rounds`}</div>
-        ${pipsHtml(match, "big")}
-      </div>
-      <div class="board">
-        <div class="head">SCOREBOARD <span>${matchesPlayed + 1} match${matchesPlayed === 0 ? "" : "es"} this session · round win ${POINTS.win} · knockout ${POINTS.ko}</span></div>
-        ${rows}
-        <button class="next" type="button">NEXT MATCH <span class="auto"></span></button>
+      <div class="ws" style="--c:${hex(w.color)}">
+        <div class="side"><div class="portrait">${sizedPortrait(w, "win", "full", height)}</div></div>
+        <div class="main">
+          <div class="top">
+            <span class="tag">WINNER</span>
+            <div class="big" style="--w:${cardNameEms(title)}">${esc(title)}</div>
+            <div class="meta"><span class="model">${modelBadgeHtml(labels[m.winner] ?? null, "lg")}</span><span class="why">${why}</span></div>
+            ${scoreHtml(match)}
+          </div>
+          <div class="board">
+            <div class="head">SCOREBOARD <span>${matchesPlayed + 1} match${matchesPlayed === 0 ? "" : "es"} this session · round win ${POINTS.win} · knockout ${POINTS.ko}</span></div>
+            ${rows}
+            <button class="next" type="button">NEXT MATCH <span class="auto"></span></button>
+          </div>
+        </div>
       </div>`;
 }
 

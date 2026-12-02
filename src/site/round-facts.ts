@@ -1,7 +1,8 @@
 /**
  * The replay page's plans, round by round (#205): one panel for each fighter for each round, with the facts that
  * left the round card: the last-round summary, the build, the plan, the target, the weapon wishes, the rules and
- * last round's rule counts. The rows are the same ones the card shows behind key D (viewer/round-card.ts).
+ * last round's rule counts. The rows are the same ones the card shows behind key D (viewer/round-card.ts). Each panel
+ * ends with how the round went for the fighter (#211: the numbers that left the round-end card).
  */
 import type { Identity } from "../sim/identity";
 import { cardFacts, ruleFires } from "../viewer/round-card";
@@ -33,16 +34,19 @@ export function roundPanels(rounds: ReadonlyMap<number, PlanRound>, names: strin
         // a record from before #104 has no firings: then the rules are listed without a count
         const fires = prev && prev.firings.length ? ruleFires(prev.firings, seat, lastRules.length) : null;
         const lastSummary = summaries[n - 2]?.[name];
+        // #211: how this round went for the fighter (damage dealt and taken, who hurt it most, how it ended): the
+        // numbers the round-end card showed as a table
+        const own = summaries[n - 1]?.[name];
         return {
           seat,
           name,
-          rows: cardFacts({
+          rows: [...cardFacts({
             strategy,
             names,
             ...(lastSummary ? { lastSummary } : {}),
             ...(lastRules.length ? { lastRules: lastRules.map((x, i) => ({ label: x.label, ...(fires ? { fires: fires[i]! } : {}) })) } : {}),
             ...(r.whys[seat] ? { why: r.whys[seat]! } : {}),
-          }),
+          }), ...(own ? [{ k: "THIS ROUND", v: own }] : [])],
         };
       }),
     });

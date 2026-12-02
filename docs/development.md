@@ -27,10 +27,10 @@ dialogue-card portraits (as SVG). A portrait drawn large (the round card) takes 
    build, plan, target, weapon wishes and rules (and holds the card for up to 12 s); the replay page lists the same
    facts for each fighter for each round. `?facts` opens the panel from the start (stills: `bun scripts/card-shots.ts`).
 2. **3, 2, 1, FIGHT!** One continuous round; the safe zone pushes everyone together.
-3. **Round result**, then **between-round dialogue**: each fighter reacts to what
+3. **Round result** (#211: the round's winner with its portrait, why it won and the round score; the round's numbers are on the next round card behind `D` and on the replay page), then **between-round dialogue**: each fighter reacts to what
    happened and picks a strategy for the next round. Level and health reset; morale carries over.
 4. First to 2 round wins takes the match; round 3 is winner-takes-all.
-5. **Celebrate** + session scoreboard (round win 3, knockout 1). Next match.
+5. **Celebrate** (#211: the winner's portrait at the height of the screen, the result, the round score) + session scoreboard (round win 3, knockout 1). Next match.
 
 The lines and strategies come from one function per fighter (`src/sim/voice.ts`, `Brain`), the slot where AI agents
 plug in. The match server's Arena plays one-round matches instead ([arena.md](arena.md)).
