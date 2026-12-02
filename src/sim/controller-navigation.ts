@@ -473,6 +473,10 @@ export class ControllerNavigation {
     const stranded = target.surface >= 0 && plan.cost[target.surface] === Infinity;
     // ...and nothing carried reaches it from here: any pickup beats standing about
     const tDist = length2D(tp.x - mp.x, tp.y - mp.y);
+    // Two bare-handed finalists take a pickup detour only if it costs less than reaching the opponent.
+    const duel = !armed && target.weapons[1] === "fist" && sim.alive().length === 2;
+    const opponentCost = duel && target.surface >= 0 && !this.wayBlocked(sim, me, plan, target.surface, tp.x)
+      ? plan.cost[target.surface]! + Math.abs(plan.arriveX[target.surface]! - tp.x) + zonePenalty(tp.x) : Infinity;
     const nothingReaches = stranded && me.weapons.every((w) => weaponReach(sim.ruleset, me, w).max < tDist - 2);
     {
       let best: Goal | null = null;
@@ -520,7 +524,7 @@ export class ControllerNavigation {
         const s = nav.surfaceAt(t.x, t.y + 0.3, 0.2);
         if (!s || plan.cost[s.id] === Infinity || this.isBad(sim, s.id) || this.wayBlocked(sim, me, plan, s.id, t.x)) continue;
         const c = plan.cost[s.id]! + Math.abs(plan.arriveX[s.id]! - t.x) + zonePenalty(t.x);
-        if (c > limit) continue;
+        if (c > limit || c >= opponentCost) continue;
         if (c + extra < bc) {
           bc = c + extra;
           best = { surface: s.id, x: clamp(t.x, s.x0 + 0.3, s.x1 - 0.3), item: it.id };

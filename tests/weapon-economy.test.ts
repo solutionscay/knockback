@@ -8,6 +8,7 @@
  */
 import { beforeAll, describe, expect, test } from "bun:test";
 import { CLASSIC, exampleSouls, Grid, initPhysics, Mat, Match, NO_INPUT, resolveRuleset, Sim, type Fighter, type Input, type LevelDef, type SimEvent } from "../src/sim";
+import { Controller } from "../src/sim/controller";
 import { parseRules } from "../src/ai/parse";
 import { checkRule } from "../src/sim/rules";
 import { RuleEngine } from "../src/sim/ruleeval";
@@ -66,6 +67,26 @@ function sandbox() {
 }
 
 describe("one weapon slot plus fists", () => {
+  test("two unarmed finalists punch within two seconds when the weapons are farther away", () => {
+    const { sim, place, a, b, c, d, inputs, step, events } = sandbox();
+    c.alive = d.alive = false;
+    place(a, -4);
+    place(b, 4);
+    sim.spawnItem("bat", -21, 0.3);
+    sim.spawnItem("shotgun", 21, 0.3);
+    const controllers = [a, b].map(f => new Controller(f.id, 0));
+    for (const controller of controllers) {
+      controller.peers = controllers;
+      controller.setStrategy({ target: "nearest", stance: "overwatch", weapons: ["bat", "shotgun"], line: "" }, sim);
+    }
+    for (let tick = 0; tick < 120; tick++) {
+      inputs[a.id] = controllers[0]!.think(sim);
+      inputs[b.id] = controllers[1]!.think(sim);
+      step();
+    }
+    expect(events.some(e => e.type === "hit" && e.cause === "fist")).toBe(true);
+  });
+
   test("a pickup drops the carried weapon, which keeps its ammo and gives it back", () => {
     const s = sandbox();
     s.sim.applyItem(s.a, "rocket");
