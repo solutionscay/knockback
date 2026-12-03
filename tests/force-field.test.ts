@@ -229,27 +229,32 @@ describe("force field", () => {
   ];
 
   test("replays and bots: a bot picks one up and deploys it against a rocket; the fight replays to the same hash", () => {
-    // Keep the original rooftop route for this recorded rocket interception.
+    // Keep the original rooftop route for this rocket interception.
     const ruleset = resolveRuleset({ pickups: { forceField: { dropChance: 1, firstTick: 0 } }, arena: { teleport: { themes: [] } } });
-    const f = new Fight(3, PLANS, { ruleset });
-    const ev = events(f);
-    const why: string[] = [];
-    const prev = f.onEvent!;
-    f.onEvent = (e) => {
-      prev(e);
-      if (e.type === "fieldUp") why.push(f.controllers[e.fighter]!.field.reason);
-    };
-    f.playToEnd();
-    const up = ev.find((e) => e.type === "fieldUp");
-    expect(up).toBeDefined();
-    if (up?.type !== "fieldUp") return;
-    // picked up first, by the fighter that deployed it
-    expect(ev.some((e) => e.type === "pickup" && e.item === "forcefield" && e.fighter === up.fighter && e.tick < up.tick)).toBe(true);
-    expect(why[0]).toBe("rocket");
-    expect(ev.some((e) => e.type === "fieldHit" && e.field === up.field)).toBe(true);
-    const rec = JSON.parse(JSON.stringify(f.record));
-    expect(replayFight(rec).finalHash).toBe(f.record.finalHash);
-  });
+    // #218: which round has a rocket met by a field depends on how the bots play, so several seeds are tried and one
+    // must show it (seed 3 before the needs brain; 43, 44, 72 and 98 with it)
+    let shown = 0;
+    for (const seed of [3, 14, 43, 44, 72, 98]) {
+      const f = new Fight(seed, PLANS, { ruleset });
+      const ev = events(f);
+      const why: string[] = [];
+      const prev = f.onEvent!;
+      f.onEvent = (e) => {
+        prev(e);
+        if (e.type === "fieldUp") why.push(f.controllers[e.fighter]!.field.reason);
+      };
+      f.playToEnd();
+      const up = ev.find((e) => e.type === "fieldUp");
+      // every fight replays to the same hash, field or not
+      const rec = JSON.parse(JSON.stringify(f.record));
+      expect(replayFight(rec).finalHash).toBe(f.record.finalHash);
+      if (up?.type !== "fieldUp" || why[0] !== "rocket") continue;
+      // picked up first, by the fighter that deployed it; and the field took a hit
+      expect(ev.some((e) => e.type === "pickup" && e.item === "forcefield" && e.fighter === up.fighter && e.tick < up.tick)).toBe(true);
+      if (ev.some((e) => e.type === "fieldHit" && e.field === up.field)) shown++;
+    }
+    expect(shown).toBeGreaterThan(0);
+  }, 60_000);
 
   test("bots: a \"use force field\" rule deploys it while active", () => {
     const rule = { when: "item_near", item: "forcefield", do: "seek", label: "get the bubble" } as const;

@@ -255,7 +255,9 @@ describe("lightning sword: the house fighter", () => {
       }
       // off the near (left) end, right after the first stun, and never back on while it is live
       expect(off).toBeGreaterThanOrEqual(0);
-      expect(off).toBeLessThan(SPEC.stunTicks + 20);
+      // (#218: plus the time it takes to notice: the reaction delay and its jitter, and one decision step)
+      const B = RULESET.tactics.brain;
+      expect(off).toBeLessThan(SPEC.stunTicks + 20 + B.reaction.base + B.reaction.jitter + B.decideTicks);
       expect(backOn).toBe(false);
     }
   });

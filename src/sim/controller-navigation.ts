@@ -12,6 +12,8 @@ import { footing } from "./sim-liquid";
 import { walkSpeedNow } from "./sim-movement";
 import { SPEED_ACCEL_MUL } from "./constants";
 import { coverSpots, hasLongGun, isLongGun, nearestRival, shelters, spotFree } from "./tactical";
+import type { Need } from "./brain";
+import type { Threat } from "./senses";
 
 /** Still, not firing, with a live target this long: the goal is not working (#69). */
 const IDLE_TICKS = 40;
@@ -21,6 +23,10 @@ const isWeaponItem = (t: unknown) => isPickupWeapon(t);
 const isRanged = (sim: Sim, w: Weapon) => w !== "fist" && sim.ruleset.tactics.weapons.reach[w].standOff >= RANGED_STANDOFF;
 /** A goal on live ground (#72) costs this much: fighters stand somewhere else while it is live. */
 const LIVE_GROUND_COST = 25;
+/** A used-up spot (#218) costs this much: the next best spot is taken while one exists. */
+const TIRED_COST = 25;
+/** #218: a Survive goal is looked for again this often */
+const SURVIVE_TICKS = 12;
 /**
  * Going nowhere (#88): over this many ticks, out of a fight, the feet stay in a box this small while the fighter hops,
  * paces or pushes. Then it escapes: backs off for ESCAPE_TICKS and plans around the spot.
@@ -122,20 +128,119 @@ export class ControllerNavigation {
   /** hold (#38): the spot this fighter defends */
   holdSpot: { surface: number; x: number; y: number } | null = null;
 
-  constructor(private readonly controller: Pick<Controller, "fighterId" | "stanceNow" | "pressing" | "rules" | "lastFight" | "senses" | "skills">) {}
+  /** #218: why the current goal was chosen, in the plan's words (the thought the viewer shows) */
+  goalWhy: { need: Need; text: string } | null = null;
+  /** #218: spots used up for now (stood there with nothing to do, or a way that failed): the next best spot instead */
+  private tired: { x: number; y: number; until: number }[] = [];
+  /** #218: the Survive goal in force (looked for again every few ticks), and this tick's Survive walk */
+  private surviveGoalAt: { kind: string; until: number; goal: Goal | null; text?: string } | null = null;
+  surviveMove: { tick: number; move: number; jump: boolean; down: boolean } | null = null;
+
+  /** punching through debris on the way to a pickup (#163) */
+  get clearingNow(): boolean {
+    return !!this.clearing;
+  }
+  /** #218: recent jumps from the ground (tick, x): three that go nowhere fail the goal */
+  private hops: { t: number; x: number; link: Link | null }[] = [];
+  /** the jump link taken this tick, if the jump was one (a hop over something in the way is not) */
+  private linkJump: Link | null = null;
+  /** #218: afloat: where and since when it has been within 1 m of the same spot */
+  private poolAt: { x: number; tick: number } | null = null;
+  private poolSide: 1 | -1 | 0 = 0;
+  /** #218: in the air after a hop over something in the way: the side it hopped to (0: not) */
+  private hopAir: 1 | -1 | 0 = 0;
+  /**
+   * #218: jumps that turned out not to work (a ceiling turned them back), by where they are (link objects change with
+   * every nav rebuild): the route search leaves them out for a while, so the next route does not start with the same jump
+   */
+  private failedLinks: { x: number; y: number; land: number; until: number }[] = [];
+
+  private linkFailed(sim: Sim, l: Link): boolean {
+    const y = sim.nav.surfaces[l.from]?.y ?? -99;
+    return this.failedLinks.some((f) => f.until > sim.tick && Math.abs(f.x - l.takeoffX) < 0.3 && Math.abs(f.land - l.landX) < 0.3 && Math.abs(f.y - y) < 0.3);
+  }
+
+  private failLink(sim: Sim, l: Link, reason: string) {
+    const from = sim.nav.surfaces[l.from];
+    if (!from || this.linkFailed(sim, l)) return;
+    this.failedLinks.push({ x: l.takeoffX, y: from.y, land: l.landX, until: sim.tick + sim.ruleset.tactics.brain.linkFailTicks });
+    this.fail(sim, reason);
+    this.nextEval = sim.tick;
+  }
+
+  /** The route plan the go-to skill follows: the fighter's, without the jumps that failed lately. */
+  private routes(sim: Sim, from: number, x: number, canTeleport: boolean) {
+    if (this.failedLinks.length) this.failedLinks = this.failedLinks.filter((f) => f.until > sim.tick);
+    if (!this.failedLinks.length) return sim.nav.fighterPlan(sim.grid, from, x, canTeleport);
+    return sim.nav.plan(from, x, (l) => (canTeleport || l.kind !== "teleport") && sim.nav.canFly(sim.grid, l) && !this.linkFailed(sim, l));
+  }
+
+  constructor(private readonly controller: Pick<Controller, "fighterId" | "stanceNow" | "pressing" | "pressure" | "rules" | "lastFight" | "senses" | "skills" | "brain">) {}
+
+  private why(need: Need, text: string) {
+    this.goalWhy = { need, text };
+  }
+
+  /** This spot is used up for a while (#218): the stance's next best spot is taken instead. */
+  tire(sim: Sim, x: number, y: number) {
+    const t = sim.ruleset.tactics.brain;
+    this.tired = this.tired.filter((s) => s.until > sim.tick);
+    this.tired.push({ x, y, until: sim.tick + t.tiredTicks });
+  }
+
+  private isTired(sim: Sim, x: number, y: number): boolean {
+    if (!this.tired.length) return false;
+    const r = sim.ruleset.tactics.brain.tiredRadius;
+    return this.tired.some((s) => s.until > sim.tick && Math.abs(s.x - x) < r && Math.abs(s.y - y) < r);
+  }
+
+  /** The plan starts over with a clean memory (#218: after the last rung of the never-idle ladder). */
+  clearMemory(sim: Sim) {
+    this.tired = [];
+    this.failedLinks = [];
+    this.blockers = [];
+    this.badSurfaces = [];
+    this.skipItems.clear();
+    this.chase = null;
+    this.goal = null;
+    this.activeLink = null;
+    this.prog = null;
+    this.nextEval = sim.tick;
+  }
+
+  /**
+   * The current goal failed (#218: three jumps that went nowhere): that way is blocked from here, the pickup or the
+   * surface it was for is left alone for a while, and the plan's next best choice is taken.
+   */
+  private failGoal(sim: Sim, me: Fighter, reason: string, l: Link | null) {
+    const g = this.goal;
+    const p = sim.pos(me);
+    this.fail(sim, reason);
+    const to = this.activeLink?.landX ?? g?.x ?? p.x;
+    // the jump it kept taking from here: left out of the route search for a while; any other hop: the way is blocked
+    if (l) this.failLink(sim, l, reason);
+    else this.addBlocker(sim, me, to >= p.x ? 1 : -1, sim.ruleset.tactics.brain.linkFailTicks);
+    if (g?.item !== undefined) this.skipItems.set(g.item, sim.tick + sim.ruleset.tactics.pickup.rearmSkipTicks);
+    if (g && g.surface !== me.surface) this.markBad(sim, g.surface, sim.ruleset.tactics.patience.avoidTicks);
+    else if (g) this.tire(sim, g.x, sim.nav.surfaces[g.surface]?.y ?? sim.feetY(me));
+    this.activeLink = null;
+    this.goal = null;
+    this.prog = null;
+    this.nextEval = sim.tick;
+  }
 
   /** The go-to skill's report (#218): failed, with why. */
   private fail(sim: Sim, reason: string) {
     this.controller.skills.set("goto", "failed", reason, sim.tick);
   }
 
-  private addBlocker(sim: Sim, me: Fighter, dir: 1 | -1): boolean {
+  private addBlocker(sim: Sim, me: Fighter, dir: 1 | -1, ticks = BLOCKER_TICKS): boolean {
     const s = me.surface >= 0 ? sim.nav.surfaces[me.surface] : undefined;
     const p = sim.pos(me);
     if (!s || Math.abs(sim.feetY(me) - s.y) > 1.2) return false;
     this.blockers = this.blockers.filter((b) => b.until > sim.tick);
     if (this.blockers.some((b) => b.dir === dir && Math.abs(b.x - p.x) < 0.5 && Math.abs(b.y - s.y) < 0.4)) return false;
-    this.blockers.push({ x: p.x, y: s.y, dir, until: sim.tick + BLOCKER_TICKS });
+    this.blockers.push({ x: p.x, y: s.y, dir, until: sim.tick + ticks });
     return true;
   }
 
@@ -149,20 +254,6 @@ export class ControllerNavigation {
     this.activeLink = null;
     this.prog = null;
     this.nextEval = sim.tick;
-  }
-
-  /**
-   * Hopped in place on the way to a weapon, bare-handed (#109: a jump turned back by a ceiling, three times): that way
-   * is blocked here; plan around it. True when it is newly marked (false: it already was, or not that case).
-   */
-  hopsBlocked(sim: Sim, me: Fighter): boolean {
-    const g = this.goal;
-    // only on the way to a weapon, bare-handed: the pickup is skipped and another way (or weapon) is planned
-    if (!g || g.item === undefined || me.weapons[1] !== "fist" || me.surface < 0) return false;
-    const to = this.activeLink?.landX ?? g.x;
-    const n = this.blockers.length;
-    this.blockWay(sim, me, to >= sim.pos(me).x ? 1 : -1);
-    return this.blockers.length > n;
   }
 
   /** Is surface `sid` one to stay off now? (matched by place, so a nav rebuild keeps it) */
@@ -373,9 +464,21 @@ export class ControllerNavigation {
       this.idle = 0;
       return false;
     }
-    if (++this.idle < IDLE_TICKS) return false;
+    // #218: a stance that holds ground (cover, hold, overwatch) does not leave it for a spot with a shot: after
+    // restTicks with nothing to do the spot is used up, and the stance's next best spot is taken (the next cover, the
+    // next perch, the other edge of the held area)
+    const stance = this.controller.stanceNow(sim);
+    const grounded = stance === "cover" || stance === "hold" || stance === "overwatch";
+    if (++this.idle < (grounded ? sim.ruleset.tactics.brain.restTicks : IDLE_TICKS)) return false;
     this.idle = 0;
     this.fail(sim, "standing with no shot");
+    if (grounded && !this.controller.pressing(sim)) {
+      this.tire(sim, sim.pos(me).x, sim.feetY(me));
+      this.coverSpot = null;
+      this.perch = null;
+      this.nextEval = sim.tick;
+      return true;
+    }
     // no route to the target and nothing carried reaches it (#88): no spot gives a shot, so no search for one (it
     // only paces back and forth); wait at the nearest point, or go for a pickup that reaches
     if (me.surface >= 0 && target.surface >= 0 && this.controller.senses.route!.cost[target.surface] === Infinity) {
@@ -443,6 +546,10 @@ export class ControllerNavigation {
     const nav = sim.nav;
     const mp = sim.pos(me);
     const tp = sim.pos(target);
+    // #218: pressure changes the stance's own numbers (0: as planned, 1: fight from the stance's ground now)
+    const P = this.controller.pressure(sim);
+    const lerp = (a: number, b: number) => a + (b - a) * P;
+    const name = target.name;
     const [zl, zr] = this.zoneBounds(sim);
     const zonePenalty = (x: number) => (x < zl ? 40 + (zl - x) * 6 : x > zr ? 40 + (x - zr) * 6 : 0);
     // #94: a pool floor costs its liquid (lava and acid: never a place to stand)
@@ -465,11 +572,16 @@ export class ControllerNavigation {
     // bare-handed and not in a fight up close (#109): a weapon first, whatever the stance, the wall or the flank
     const armUp = me.weapons.every((w) => w === "fist") && !this.inCloseFight(sim, me);
     const around = armUp ? null : wallGoal();
-    if (around) return around;
+    if (around) {
+      this.why("Fight", flank ? `round the wall to ${name}` : `through the wall to ${name}`);
+      return around;
+    }
     let stance = this.controller.stanceNow(sim);
     // overwatch and distance want a weapon that fights from range; without one they keep away and go for one (#69)
     const ranged = me.weapons.some((w) => isRanged(sim, w));
-    const hangBack = (stance === "overwatch" || stance === "distance") && !ranged;
+    // (#218: not in the bare-handed duel, where nobody has anything to keep away with, and not at full pressure)
+    const fistDuel = me.weapons[1] === "fist" && target.weapons[1] === "fist" && sim.alive().length === 2;
+    const hangBack = (stance === "overwatch" || stance === "distance") && !ranged && !fistDuel && P < 1;
     const close = me.weapons.includes("hammer") || me.weapons.includes("bat") || me.weapons.includes("shotgun") || me.weapons.includes("flamethrower") || me.weapons.includes("freezegun");
 
     // arm up: go for the pickups this fighter wants (fists only = go far for anything; low on ammo = re-arm, #95)
@@ -490,8 +602,11 @@ export class ControllerNavigation {
     {
       let best: Goal | null = null;
       let bc = Infinity;
+      let bestType = "";
+      let bestCost = 0;
       // stalemate guards first: in sudden death, the duel or while pressing, no seek rule pulls a fighter away
-      const seeking = sim.suddenDeath >= 0 || sim.alive().length === 2 || this.controller.pressing(sim) ? [] : this.controller.rules.seeking();
+      // #218: a seek rule holds in sudden death and the duel too; only the last rule (pressing) sets it aside
+      const seeking = this.controller.pressing(sim) ? [] : this.controller.rules.seeking();
       for (const it of sim.items()) {
         if ((this.skipItems.get(it.id) ?? -1) > sim.tick) continue;
         const type = it.itemType!;
@@ -510,7 +625,7 @@ export class ControllerNavigation {
           const rank = me.prefs.indexOf(type as Weapon);
           // bare-handed or low (#95): the nearest weapon, whatever it is
           extra = !armed || low ? 0 : Math.max(0, rank) * sim.ruleset.tactics.pickup.rankCost;
-          limit = !armed ? sim.ruleset.tactics.pickup.unarmedLimit : stance === "item" ? sim.ruleset.tactics.pickup.itemStanceLimit : sim.ruleset.tactics.pickup.upgradeLimit;
+          limit = !armed ? sim.ruleset.tactics.pickup.unarmedLimit : stance === "item" ? lerp(sim.ruleset.tactics.pickup.itemStanceLimit, sim.ruleset.tactics.pickup.upgradeLimit) : sim.ruleset.tactics.pickup.upgradeLimit;
           if (low) limit = Math.max(limit, sim.ruleset.tactics.pickup.rearmLimit);
           if ((stranded && isRanged(sim, type as Weapon)) || nothingReaches) limit = Math.max(limit, sim.ruleset.tactics.pickup.unarmedLimit);
           // overwatch (#38) and distance (#69): a long gun first, from further away
@@ -524,7 +639,7 @@ export class ControllerNavigation {
           if (me.forceField > 0) continue;
           limit = sim.ruleset.tactics.forceField.seekLimit;
         }
-        else if (stance === "item") limit = sim.ruleset.tactics.pickup.itemStanceLimit;
+        else if (stance === "item") limit = lerp(sim.ruleset.tactics.pickup.itemStanceLimit, 0);
         else if (type === "health" && me.hp < sim.ruleset.tactics.pickup.healthBelowHp) limit = sim.ruleset.tactics.pickup.healthLimit;
         else if (nothingReaches) limit = sim.ruleset.tactics.pickup.unarmedLimit;
         else continue;
@@ -536,6 +651,8 @@ export class ControllerNavigation {
         if (c > limit || c >= opponentCost) continue;
         if (c + extra < bc) {
           bc = c + extra;
+          bestType = type;
+          bestCost = c;
           best = { surface: s.id, x: clamp(t.x, s.x0 + 0.3, s.x1 - 0.3), item: it.id };
         }
       }
@@ -552,15 +669,22 @@ export class ControllerNavigation {
           this.chase = null;
           return this.chooseGoal(sim, me, target, plan, crossingWall, flank, weapon);
         }
+        this.why("Arm", `${bestType} ${Math.round(bestCost)} m${!armed ? " (bare-handed)" : low ? " (low on ammo)" : ""}`);
         return best;
       }
       this.chase = null;
       if (armUp) {
         const around = wallGoal();
-        if (around) return around;
+        if (around) {
+          this.why("Fight", `bare-handed, through the wall to ${name}`);
+          return around;
+        }
         // no weapon it can get to, and no rival it can get to either (or a stance that keeps away): not a wait at the
         // lip nearest the rival, but the open middle of its own ground, where the next supply drop lands for it (#109)
-        if (stranded || hangBack) return this.supplySpot(sim, plan, zonePenalty, fragilePenalty);
+        if (stranded || hangBack) {
+          this.why("Arm", "no weapon in reach: where the next drop lands");
+          return this.supplySpot(sim, plan, zonePenalty, fragilePenalty);
+        }
       }
       if (stance === "item") stance = close ? "rush" : "distance";
       if (!armed && !hangBack) stance = "rush"; // nothing to grab: scrap with fists
@@ -570,8 +694,12 @@ export class ControllerNavigation {
     const reach = weapon ? weaponReach(sim.ruleset, me, weapon) : undefined;
     // the held weapon's stand-off (#69): every stance fights at its weapon's range
     const standOff = reach ? clamp(reach.standOff, reach.min, reach.max) : undefined;
-    if (sim.tick < this.vantageUntil) return this.vantage(sim, me, target, plan, zonePenalty, fragilePenalty);
+    if (sim.tick < this.vantageUntil) {
+      this.why("Fight", `a spot with a shot at ${name}`);
+      return this.vantage(sim, me, target, plan, zonePenalty, fragilePenalty);
+    }
     if (this.controller.pressing(sim)) {
+      this.why("Fight", `pressing ${name} at ${weapon ?? "fist"} range`);
       // pressing: get beside the target (at the weapon's range), switching sides now and then (breaks vertical and
       // wall deadlocks)
       const flip = Math.floor(sim.tick / sim.ruleset.tactics.patience.pressFlip) % 2 === 0 ? 1 : -1;
@@ -584,14 +712,18 @@ export class ControllerNavigation {
 
     // an active avoid rule (the highest target/avoid rule): keep away from that fighter
     const tr = this.controller.rules.targetRule();
-    const av = tr && tr.kind === "avoid" && sim.suddenDeath < 0 && !sim.openingPressure && sim.alive().length > 2 ? sim.fighters[tr.subject] : undefined;
+    // #218: the rule holds in sudden death too; pressure only shortens the distance kept (with two left it cannot hold)
+    const av = tr && tr.kind === "avoid" && sim.alive().length > 2 ? sim.fighters[tr.subject] : undefined;
     if (av && av.alive && !av.removed) {
       const ap = sim.pos(av);
-      return this.bestPoint(sim, plan, (px, py, sid) => Math.abs(Math.hypot(px - ap.x, py + 1 - ap.y) - 12) + zonePenalty(px) + fragilePenalty(sid));
+      const keep = lerp(12, sim.ruleset.tactics.brain.pressure.avoidNear);
+      this.why("Position", `keep away from ${av.name}`);
+      return this.bestPoint(sim, plan, (px, py, sid) => Math.abs(Math.hypot(px - ap.x, py + 1 - ap.y) - keep) + zonePenalty(px) + fragilePenalty(sid));
     }
 
     // rush with a weapon that fights from distance: a spot at its range with a clear line, like distance (#69)
     if (stance === "rush" && (standOff ?? 0) <= 4.5) {
+      this.why("Fight", `close on ${name}`);
       const side = mp.x < tp.x ? -1 : 1;
       const s = target.surface >= 0 ? nav.surfaces[target.surface] : undefined;
       if (!s || plan.cost[s.id] === Infinity || this.isBad(sim, s.id) || this.wayBlocked(sim, me, plan, s.id, tp.x)) {
@@ -605,7 +737,7 @@ export class ControllerNavigation {
 
     // a spot closer than this to the target wastes a weapon that fights from range (#69)
     const tooClose = (d: number) => (weapon && isRanged(sim, weapon) && standOff ? Math.max(0, standOff * 0.7 - d) * 3 : 0);
-    const ideal = hangBack ? 12 : standOff !== undefined ? standOff : me.weapons.includes("hammer") ? 2.2 : me.weapons[1] === "mine" ? 5 : me.weapons[1] === "flamethrower" ? 2.6 : me.weapons[1] === "shotgun" ? 4.5 : stance === "cover" ? 9 : 12;
+    const ideal = hangBack ? lerp(12, standOff ?? 12) : standOff !== undefined ? standOff : me.weapons.includes("hammer") ? 2.2 : me.weapons[1] === "mine" ? 5 : me.weapons[1] === "flamethrower" ? 2.6 : me.weapons[1] === "shotgun" ? 4.5 : stance === "cover" ? 9 : 12;
     const st = sim.ruleset.tactics.stances;
     const tac = sim.tactical;
     const tFeet = sim.feetY(target);
@@ -613,16 +745,18 @@ export class ControllerNavigation {
       // high ground with sightlines over the fight, at the long gun's stand-off; keep a chosen perch a while
       const ow = st.overwatch;
       const p0 = this.perch;
-      if (p0 && sim.tick < p0.until && nav.surfaces[p0.surface] && plan.cost[p0.surface] !== Infinity && zonePenalty(p0.x) === 0) return { surface: p0.surface, x: p0.x };
+      this.why("Position", hangBack ? "a high spot, away from them: no gun for the perch yet" : `the perch over ${name}`);
+      if (p0 && sim.tick < p0.until && nav.surfaces[p0.surface] && plan.cost[p0.surface] !== Infinity && zonePenalty(p0.x) === 0 && !this.isTired(sim, p0.x, p0.y)) return { surface: p0.surface, x: p0.x };
       const gun = me.weapons.find((w) => isLongGun(sim.ruleset, w));
       const standOff = gun ? sim.ruleset.tactics.weapons.reach[gun].standOff : ideal;
+      // under pressure (#218): lower, closer perches count, and a line to the target counts more
       const g = this.bestPoint(sim, plan, (px, py, sid, i) => {
         const d = length2D(px - tp.x, py - tFeet);
-        let s = -Math.min(Math.max(tac.rise[i]!, 0), ow.maxRise) * ow.riseWeight - tac.view(i) * ow.viewWeight + Math.abs(d - standOff) * ow.reachWeight;
-        if (tac.sees(px, py, tp.x, tFeet)) s -= 3;
+        let s = (-Math.min(Math.max(tac.rise[i]!, 0), ow.maxRise) * ow.riseWeight - tac.view(i) * ow.viewWeight) * (1 - 0.7 * P) + Math.abs(d - standOff) * ow.reachWeight * (1 + 3 * P);
+        if (tac.sees(px, py, tp.x, tFeet)) s -= 3 + 6 * P;
         return s + zonePenalty(px) + fragilePenalty(sid);
       });
-      this.perch = { ...g, y: nav.surfaces[g.surface]?.y ?? 0, until: sim.tick + ow.holdTicks };
+      this.perch = { ...g, y: nav.surfaces[g.surface]?.y ?? 0, until: sim.tick + Math.round(lerp(ow.holdTicks, 48)) };
       return g;
     }
     if (stance === "hold") {
@@ -646,12 +780,27 @@ export class ControllerNavigation {
       }
       this.holdSpot = spot;
       // a target inside the leash: fight it from within the held area; otherwise stay on the spot
-      const near = length2D(tp.x - spot.x, tFeet - spot.y) <= hold.leash;
-      if (!near) return { surface: spot.surface, x: spot.x };
+      // under pressure (#218) the leash and the area grow: the holder fights from its area's edge, it does not leave it
+      const radius = hold.radius * (1 + sim.ruleset.tactics.brain.pressure.holdGrow * P);
+      const near = P >= 1 || length2D(tp.x - spot.x, tFeet - spot.y) <= lerp(hold.leash, hold.leash * 4);
       const held = spot;
+      if (!near) {
+        // nothing to do on the spot: patrol the held area, edge to edge, rather than stand (#218)
+        if (!this.isTired(sim, spot.x, spot.y)) {
+          this.why("Position", "hold the spot");
+          return { surface: spot.surface, x: spot.x };
+        }
+        this.why("Position", "patrol the held spot");
+        return this.bestPoint(sim, plan, (px, py, sid) => {
+          const out = length2D(px - held.x, py - held.y);
+          if (out > radius) return 1000 + out;
+          return -Math.abs(px - mp.x) * 0.5 + zonePenalty(px) + fragilePenalty(sid);
+        });
+      }
+      this.why("Fight", `${name} from the held spot`);
       return this.bestPoint(sim, plan, (px, py, sid) => {
         const out = length2D(px - held.x, py - held.y);
-        if (out > hold.radius) return 1000 + out;
+        if (out > radius) return 1000 + out;
         return Math.abs(length2D(px - tp.x, py - tFeet) - ideal) * 0.6 + zonePenalty(px) + fragilePenalty(sid);
       });
     }
@@ -660,12 +809,14 @@ export class ControllerNavigation {
       // a level above), then close in from there
       const fl = st.flank;
       let f = this.flankPlan;
-      if (!f || f.target !== target.id || sim.tick - f.since > fl.giveUpTicks) {
+      this.why("Fight", `round to ${name}'s far side`);
+      // under pressure (#218): shorter detours; at full pressure it comes in from the side it is on
+      if (!f || f.target !== target.id || sim.tick - f.since > lerp(fl.giveUpTicks, 60)) {
         f = { target: target.id, side: mp.x < tp.x ? 1 : -1, since: sim.tick, around: false };
         this.flankPlan = f;
       }
       const side = f.side;
-      if ((mp.x - tp.x) * side > 0.4) f.around = true;
+      if ((mp.x - tp.x) * side > 0.4 || P >= 1) f.around = true;
       if (weapon && isRanged(sim, weapon) && standOff) {
         // a weapon that fights from range does not walk round past the target: a spot at its range on this side, off
         // the straight line, with a clear line of fire (#69)
@@ -698,7 +849,9 @@ export class ControllerNavigation {
       // move between sim-computed cover spots (a wall beside the spot, between it and the target); every so
       // often peek out somewhere with a clear shot, then duck back
       const cv = st.cover;
-      const peek = (sim.tick + this.controller.fighterId * 61) % cv.peekEvery < cv.peekFor;
+      // under pressure (#218) the hider peeks longer and takes cover closer to its target; it stays a hider
+      const peek = (sim.tick + this.controller.fighterId * 61) % cv.peekEvery < lerp(cv.peekFor, cv.peekEvery * sim.ruleset.tactics.brain.pressure.peekShare);
+      const rangeWeight = cv.rangeWeight * (1 + 3 * P);
       if (!peek) {
         // hide from the nearest rival (the one who can shoot first), keep a spot while it still shelters me,
         // otherwise the best sheltered spot within reach
@@ -707,18 +860,21 @@ export class ControllerNavigation {
         const hides = (c: { x: number; y: number; side: number }) => c.side === (hp.x > c.x ? 1 : -1) && shelters(sim, threat, c.x, c.y);
 
         const held = this.coverSpot;
-        if (held && nav.surfaces[held.surface] && plan.cost[held.surface] !== Infinity && hides(held) && zonePenalty(held.x) === 0 && tooClose(length2D(held.x - tp.x, held.y - tFeet)) === 0) return { surface: held.surface, x: held.x };
+        if (held && nav.surfaces[held.surface] && plan.cost[held.surface] !== Infinity && hides(held) && zonePenalty(held.x) === 0 && tooClose(length2D(held.x - tp.x, held.y - tFeet)) === 0 && !this.isTired(sim, held.x, held.y)) {
+          this.why("Position", `in cover from ${threat.name}`);
+          return { surface: held.surface, x: held.x };
+        }
         // candidates: the computed cover spots (a wall or a crate beside them) and every nav point (ledges and
         // platform undersides shelter too); a spot must shelter me from the threat to count
         let best: { surface: number; x: number; y: number; side: 1 | -1 } | null = null, bs = Infinity;
         const consider = (surface: number, x: number, y: number, side: 1 | -1, bonus: number) => {
           const cost = plan.cost[surface]!;
-          if (cost === Infinity || this.isBad(sim, surface) || this.wayBlocked(sim, me, plan, surface, x)) return;
+          if (cost === Infinity || this.isBad(sim, surface) || this.wayBlocked(sim, me, plan, surface, x) || this.isTired(sim, x, y)) return;
           const travel = cost + Math.abs(plan.arriveX[surface]! - x);
           if (travel > cv.spotRange || zonePenalty(x) > 0) return;
           const d = length2D(x - tp.x, y - tFeet);
           // the nearest shelter wins: getting out of the line matters more than the ideal range
-          const sc = Math.abs(d - ideal) * cv.rangeWeight + tooClose(d) + fragilePenalty(surface) + travel - bonus;
+          const sc = Math.abs(d - ideal) * rangeWeight + tooClose(d) + fragilePenalty(surface) + travel - bonus;
           if (sc >= bs || !shelters(sim, threat, x, y)) return;
           bs = sc;
           best = { surface, x, y, side };
@@ -727,18 +883,23 @@ export class ControllerNavigation {
         const free = spotFree(sim);
         for (const p of nav.points) if (free(p)) consider(p.surface, p.x, p.y, hp.x > p.x ? 1 : -1, 0);
         this.coverSpot = best;
-        if (best) return { surface: (best as { surface: number }).surface, x: (best as { x: number }).x };
+        if (best) {
+          this.why("Position", `to the next cover from ${(threat as Fighter).name}`);
+          return { surface: (best as { surface: number }).surface, x: (best as { x: number }).x };
+        }
       }
+      this.why(peek ? "Fight" : "Position", peek ? `peek out for a shot at ${name}` : `no cover in reach: out of ${name}'s line`);
       // peek (or nowhere to hide): the nearest point with a clear shot when peeking, out of sight otherwise
       const myFeet = sim.feetY(me);
       return this.bestPoint(sim, plan, (px, py, sid) => {
         const d = length2D(px - tp.x, py - tFeet);
-        let s = Math.abs(d - ideal) * cv.rangeWeight + tooClose(d) + length2D(px - mp.x, py - myFeet) + zonePenalty(px) + fragilePenalty(sid);
+        let s = Math.abs(d - ideal) * rangeWeight + tooClose(d) + length2D(px - mp.x, py - myFeet) + zonePenalty(px) + fragilePenalty(sid);
         const clear = tac.sees(px, py, tp.x, tFeet);
         if (peek ? clear : !clear) s -= 7;
         return s;
       });
     }
+    this.why(stance === "rush" ? "Fight" : "Position", `${Math.round(ideal)} m from ${name}, with a line`);
     return this.bestPoint(sim, plan, (px, py, sid) => {
       const dx = px - tp.x;
       const dy = py + 1 - tp.y;
@@ -806,6 +967,10 @@ export class ControllerNavigation {
       let s = score(p.x, p.y, p.surface, i) + (c + Math.abs(plan.arriveX[p.surface]! - p.x)) * 0.12;
       if (sim.liquids.floodHeight !== null && p.y < sim.liquids.floodHeight && sim.grid.liquidAt(p.x, p.y) === Liquid.Water) s += sim.ruleset.arena.flood.wetGoalCost;
       if (live && onLiveGround(sim, p.x, p.y)) s += LIVE_GROUND_COST;
+      if (this.tired.length && this.isTired(sim, p.x, p.y)) s += TIRED_COST;
+      // a pool's floor is no place to go to (#218: a swimmer whose best spot was under it bobbed there): dry ground
+      // while any is in reach
+      if (swimmable(sim.nav.surfaces[p.surface]?.liquid ?? 0)) s += TIRED_COST;
       if (s < bs) {
         bs = s;
         best = { surface: p.surface, x: p.x };
@@ -831,6 +996,7 @@ export class ControllerNavigation {
     let moveTarget = tp.x;
     const lastEdge = this.edgeLink;
     this.edgeLink = null;
+    this.linkJump = null;
     if (me.grounded) this.foothold = { x: mp.x, y: sim.feetY(me) };
     if (me.grounded && me.jumpCd === 0) this.jumpTo = null;
     // #114: afloat is never grounded, so a landing from a jump that fell short stayed the air's target: the swimmer bobbed
@@ -852,16 +1018,35 @@ export class ControllerNavigation {
       this.jumpTo = null;
     }
     const from = pool ?? surf;
+    if (!pool) {
+      this.poolAt = null;
+      this.poolSide = 0;
+    }
+    const brain = this.controller.brain;
+    const threat = brain.threat;
+    let surviving: Goal | null = null;
+    if (!threat) this.surviveGoalAt = null;
     if (!from) this.fail(sim, "off the route graph");
     if (from) {
-      let plan = nav.fighterPlan(sim.grid, from.id, mp.x, sim.tick >= me.teleportReadyAt);
+      let plan = this.routes(sim, from.id, mp.x, sim.tick >= me.teleportReadyAt);
       // the zone is coming and no jump we can make leads into it: a risky jump beats being pushed into the pit
       const [zl, zr] = this.zoneBounds(sim);
       if ((mp.x < zl || mp.x > zr) && !nav.surfaces.some((s) => plan.cost[s.id] !== Infinity && s.x1 > zl && s.x0 < zr)) plan = nav.plan(from.id, mp.x);
       // a target inside a ranged weapon's reach: look again soon, to back off in time (#69)
       const reach = weapon ? weaponReach(sim.ruleset, me, weapon) : undefined;
       if (reach && isRanged(sim, weapon!) && length2D(tp.x - mp.x, tp.y - mp.y) < reach.standOff * 0.6) this.nextEval = Math.min(this.nextEval, sim.tick + 8);
-      if (sim.tick >= this.nextEval || !this.goal || !nav.surfaces[this.goal.surface] || plan.cost[this.goal.surface] === Infinity || this.wayBlocked(sim, me, plan, this.goal.surface, this.goal.x)) {
+      // Survive (#218): the one thing that outranks the plan. Its goal replaces the plan's while the threat lasts; the
+      // plan chooses again on the tick it ends (the stance's spots are kept)
+      surviving = threat ? this.surviveGoal(sim, me, mp, plan, threat) : null;
+      // the last rung of the never-idle ladder (#218): one short walk to ground nearer the middle of the zone, by route
+      if (!threat && sim.tick < brain.unstickUntil) {
+        const c = sim.zone.center;
+        surviving = this.bestPoint(sim, plan, (px, py, sid) => Math.abs(px - c) * 0.3 + (length2D(px - mp.x, py - sim.feetY(me)) < 3 ? 20 : 0) + LIQUID_COST[nav.surfaces[sid]?.liquid ?? 0]!);
+      }
+      if (surviving) {
+        this.goal = surviving;
+        this.nextEval = sim.tick;
+      } else if (sim.tick >= this.nextEval || !this.goal || !nav.surfaces[this.goal.surface] || plan.cost[this.goal.surface] === Infinity || this.wayBlocked(sim, me, plan, this.goal.surface, this.goal.x)) {
         let g = this.chooseGoal(sim, me, target, plan, crossingWall, flank, weapon);
         // a spot past a blocked way (#88): the nearest spot to the target this side of it instead
         if (this.wayBlocked(sim, me, plan, g.surface, g.x)) {
@@ -907,6 +1092,25 @@ export class ControllerNavigation {
         // swim for where the way out lands (the strokes lift it over that rim), or straight for a goal in this pool
         const out = goal.surface !== pool.id ? plan.firstLink[goal.surface] : null;
         moveTarget = out ? out.landX : goal.x;
+        // afloat and no nearer the way out for a while (#218: a rim the strokes do not clear): that way out failed;
+        // the next route leaves the pool another way
+        const stalled = !!this.poolAt && Math.abs(mp.x - this.poolAt.x) <= 1 && sim.tick - this.poolAt.tick > sim.ruleset.tactics.brain.poolStallTicks;
+        if (!this.poolAt || Math.abs(mp.x - this.poolAt.x) > 1) this.poolAt = { x: mp.x, tick: sim.tick };
+        if (out && stalled) {
+          this.failLink(sim, out, "the rim is too high to swim out over");
+          this.poolAt = null;
+        }
+        // no way out of the pool that the route graph knows: swim for a rim anyway (the strokes may clear it), the
+        // one toward the middle of the zone first, the other one when that gets nowhere
+        if (!out && !nav.surfaces.some((q) => q.id !== pool!.id && plan.cost[q.id] !== Infinity && !swimmable(q.liquid))) {
+          if (!this.poolSide) this.poolSide = sim.zone.center >= mp.x ? 1 : -1;
+          if (stalled) {
+            this.poolSide = this.poolSide === 1 ? -1 : 1;
+            this.poolAt = null;
+            this.fail(sim, "no way out of the pool on this side");
+          }
+          moveTarget = this.poolSide > 0 ? pool.x1 + 1.5 : pool.x0 - 1.5;
+        }
       } else if (!me.grounded) {
         // in the air with no jump planned (a hop, a knock, a nav rebuild): head for the landing, then the goal
         moveTarget = this.jumpTo ? this.jumpTo.x : goal.x;
@@ -954,14 +1158,31 @@ export class ControllerNavigation {
     if (this.goal?.item !== undefined && me.grounded && !this.activeLink) moveTarget = this.besideCover(sim, me, mp, mv, this.goal.item, moveTarget);
     else this.coverPress = 0;
 
-    // run from lit TNT / armed barrels
-    for (const d of sim.dangers()) {
-      const dx = mp.x - d.x;
-      if (Math.abs(dx) < d.r && Math.abs(mp.y - d.y) < d.r) {
-        moveTarget = mp.x + (dx >= 0 ? 4 : -4);
-        break;
+    // Survive with no place to go to (#218): a direct walk
+    let stepOff = 0;
+    if (threat && !surviving) {
+      if (!from && threat.kind !== "stuck") this.surviveThought(sim, threat);
+      if (threat.kind === "blast") moveTarget = mp.x + (mp.x - threat.x! >= 0 ? 4 : -4);
+      else if (threat.kind === "zone") moveTarget = sim.zone.center;
+      else if (threat.kind === "ground") {
+        stepOff = this.liveGroundExit(sim, me, mp);
+        if (stepOff) moveTarget = mp.x + stepOff * 3;
+      } else if (threat.kind === "flame") {
+        const a = sim.fighters[threat.by!]!;
+        moveTarget = mp.x + (mp.x >= sim.pos(a).x ? 4 : -4);
       }
     }
+    // on fire: never stand still (arrived, or nowhere to go). This spot is used up, and it walks on meanwhile: away
+    // from the flame, else toward the middle
+    if (threat && me.burning > 0 && me.grounded && Math.abs(moveTarget - mp.x) < 0.5 && !pool) {
+      this.tire(sim, mp.x, sim.feetY(me));
+      this.surviveGoalAt = null;
+      this.nextEval = sim.tick;
+      const a = threat.kind === "flame" ? sim.fighters[threat.by!] : undefined;
+      moveTarget = mp.x + ((a ? mp.x >= sim.pos(a).x : sim.zone.center >= mp.x) ? 3 : -3);
+    }
+    // the last rung of the never-idle ladder (#218): one short walk toward the middle of the zone
+    if (sim.tick < brain.unstickUntil && !threat && !from) moveTarget = mp.x + brain.unstickDir * 3;
 
     // escaping a spot that went nowhere (#88): back off the way it came (in the air, only as far as a landing allows:
     // the back-off carried fighters off small ledges into the pit, #69)
@@ -1020,8 +1241,92 @@ export class ControllerNavigation {
         this.stuck = 0;
       }
     } else this.stuck = 0;
+    if (stepOff) {
+      input.move = stepOff;
+      input.jump = false;
+    } else this.limitLiveGround(sim, me, mp, input);
     this.guardLedge(sim, me, mp, mv, input);
+    // three jumps from the ground that end where they started (#218): the goal failed; the plan's next choice
+    const T = sim.ruleset.tactics.brain;
+    if (input.jump && me.grounded && me.jumpCd === 0) {
+      this.hops.push({ t: sim.tick, x: mp.x, link: this.linkJump });
+      while (this.hops.length && sim.tick - this.hops[0]!.t > T.hopTicks) this.hops.shift();
+      if (me.grounded && me.jumpCd === 0) this.hopAir = input.jump && this.hopped && input.move !== 0 ? (input.move > 0 ? 1 : -1) : 0;
+    if (this.hops.length >= T.hops && Math.max(...this.hops.map((h) => h.x)) - Math.min(...this.hops.map((h) => h.x)) < T.hopBox) {
+        const link = this.linkJump ?? [...this.hops].reverse().find((h) => h.link)?.link ?? null;
+        this.hops = [];
+        input.jump = false;
+        this.failGoal(sim, me, "jump goes nowhere", link);
+      }
+    }
+    const walks = threat && threat.kind !== "liquid" && threat.kind !== "stuck";
+    this.surviveMove = walks ? { tick: sim.tick, move: input.move, jump: input.jump, down: !!input.down } : null;
     return surf;
+  }
+
+  /** Say what Survive is doing (#218). */
+  private surviveThought(sim: Sim, threat: Threat, text?: string) {
+    const by = threat.by !== undefined ? sim.fighters[threat.by]?.name ?? "a rival" : "";
+    const words: Record<Threat["kind"], string> = {
+      fire: "on fire, no water in reach: keep moving",
+      flame: this.controller.brain.fightBack >= 0 ? `in ${by}'s flame: out of it, hitting back` : `in ${by}'s flame: out of it`,
+      blast: "a fuse is lit: out of the blast",
+      zone: "outside the zone: back in",
+      liquid: "in lava or acid: out",
+      ground: "live ground: off it",
+      stuck: "stuck: working free",
+    };
+    this.controller.brain.think("Survive", text ?? words[threat.kind], sim.tick);
+  }
+
+  /**
+   * Survive (#218): where to go to end the threat, or null when there is no place to go for it (a direct walk, a hit
+   * back, or the plan's own goal carries on). Looked for again every SURVIVE_TICKS.
+   */
+  private surviveGoal(sim: Sim, me: Fighter, mp: { x: number; y: number }, plan: ReturnType<NavGraph["plan"]>, threat: Threat): Goal | null {
+    const kept = this.surviveGoalAt;
+    if (kept && kept.kind === threat.kind && sim.tick < kept.until) {
+      this.surviveThought(sim, threat, kept.text);
+      return kept.goal;
+    }
+    const nav = sim.nav;
+    const T = sim.ruleset.tactics.brain;
+    const [zl, zr] = this.zoneBounds(sim);
+    const zone = (x: number) => (x < zl ? 40 + (zl - x) * 6 : x > zr ? 40 + (x - zr) * 6 : 0);
+    const ground = (sid: number) => LIQUID_COST[nav.surfaces[sid]?.liquid ?? 0]! + (this.isBad(sim, sid) ? 30 : 0);
+    let goal: Goal | null = null;
+    let text: string | undefined;
+    // a place counts only when it really ends the threat
+    const safe = (g: Goal, bad: (x: number, y: number) => boolean) => (bad(g.x, nav.surfaces[g.surface]?.y ?? 0) ? null : g);
+    // on fire (in a flame or not): water it can reach in time comes first; it also takes it out of the flame
+    // (in a flame at the water's edge the water puts it out and the flame lights it again: there the flame is left)
+    const w = me.burning > 0 && (threat.kind === "fire" || threat.kind === "flame") ? this.controller.senses.water : null;
+    if (w && w.surface >= 0 && w.cost <= (me.burning / 60) * T.waterSpeed && !(threat.kind === "flame" && w.cost < 1.5)) {
+      goal = { surface: w.surface, x: w.x };
+      text = `on fire: to the water, ${Math.round(w.cost)} m`;
+    } else if (threat.kind === "flame") {
+      // out of the flame's reach, on the side it is on (a spot only out of the line is still next to the flame);
+      // whether it also hits back is the plan's call (retaliate), and it does that on the move
+      const a = sim.fighters[threat.by!]!;
+      const ap = sim.pos(a), aFeet = sim.feetY(a);
+      const reach = sim.ruleset.weapons.table.flamethrower.range + T.flameMargin;
+      const side = mp.x >= ap.x ? 1 : -1;
+      // out of its reach, or behind something that stops the flame; out of reach before only out of its line
+      const near = (x: number, y: number) => length2D(x - ap.x, y - aFeet) < reach;
+      const inFlame = (x: number, y: number) => near(x, y) && sim.tactical.sees(ap.x, aFeet, x, y);
+      goal = safe(this.bestPoint(sim, plan, (px, py, sid) => (inFlame(px, py) ? 40 + (reach - length2D(px - ap.x, py - aFeet)) * 4 : near(px, py) ? 5 : 0) + ((px - ap.x) * side < 0 ? 6 : 0) + zone(px) + ground(sid)), inFlame);
+    } else if (threat.kind === "blast") {
+      const r = threat.r! + 0.6;
+      const inBlast = (x: number, y: number) => Math.abs(x - threat.x!) < r && Math.abs(y + 0.9 - threat.y!) < r;
+      goal = safe(this.bestPoint(sim, plan, (px, py, sid) => (inBlast(px, py) ? 40 : 0) + zone(px) + ground(sid)), inBlast);
+    } else if (threat.kind === "zone") {
+      // the reachable ground nearest the zone, even when none of it is inside (a walk straight at the middle goes
+      // into the pit between)
+      goal = this.bestPoint(sim, plan, (px, _py, sid) => zone(px) + ground(sid));
+    }
+    this.surviveGoalAt = { kind: threat.kind, until: sim.tick + SURVIVE_TICKS, goal, text };
+    this.surviveThought(sim, threat, text);
+    return goal;
   }
 
   /**
@@ -1041,30 +1346,36 @@ export class ControllerNavigation {
   /** Start flying `link` (a jump just pressed, or a drop just walked off), as the planner flew it (#84). */
   private takeLink(sim: Sim, nav: NavGraph, link: Link) {
     this.activeLink = link;
+    this.linkJump = link;
     this.linkSince = sim.tick;
     this.jumpTo = { x: link.landX, y: nav.surfaces[link.to]!.y };
   }
 
   /**
-   * Live ground (#72): standing on it, walk off it the short way; about to step (or hop) onto it, stop at its edge
-   * and wait (it lasts seconds). Called with the final input, like guardLedge.
+   * Live ground (#72), standing on it: which way to walk off it, the short way, unless that end is a ledge with nothing
+   * below. 0 when not on it. Survive (#218) takes the walk.
    */
-  guardLiveGround(sim: Sim, me: Fighter, mp: { x: number }, input: Input) {
-    if (!me.grounded || !sim.liveGround.length) return;
+  private liveGroundExit(sim: Sim, me: Fighter, mp: { x: number }): 1 | -1 | 0 {
+    if (!me.grounded || !sim.liveGround.length) return 0;
     const feet = sim.feetY(me);
     const under = onLiveGround(sim, mp.x, feet);
-    if (under) {
-      const first = under.points[0]!, last = under.points[under.points.length - 1]!;
-      const left = mp.x - first.x, right = last.x - mp.x;
-      // off the near end, unless that end is a ledge with nothing below
-      let dir = left <= right ? -1 : 1;
-      const end = (d: number) => (d < 0 ? first.x - 0.8 : last.x + 0.8);
-      if (sim.nav.fallBelow(sim.grid, end(dir), feet) === Infinity) dir = -dir;
-      input.move = dir;
-      input.jump = false;
-      return;
-    }
-    if (input.move === 0) return;
+    if (!under) return 0;
+    const first = under.points[0]!, last = under.points[under.points.length - 1]!;
+    const left = mp.x - first.x, right = last.x - mp.x;
+    let dir: 1 | -1 = left <= right ? -1 : 1;
+    const end = (d: number) => (d < 0 ? first.x - 0.8 : last.x + 0.8);
+    if (sim.nav.fallBelow(sim.grid, end(dir), feet) === Infinity) dir = dir === 1 ? -1 : 1;
+    return dir;
+  }
+
+  /**
+   * Live ground (#72), a limit on every walk: about to step (or hop) onto it, stop at its edge and wait (it lasts
+   * seconds). The go-to skill reports it as blocked. Called by steer and with the final input, like guardLedge.
+   */
+  limitLiveGround(sim: Sim, me: Fighter, mp: { x: number }, input: Input) {
+    if (!me.grounded || !sim.liveGround.length || input.move === 0) return;
+    const feet = sim.feetY(me);
+    if (onLiveGround(sim, mp.x, feet)) return;
     const dir = input.move > 0 ? 1 : -1;
     for (const ahead of [0.45, 0.9, 1.8]) {
       if (onLiveGround(sim, mp.x + dir * ahead, feet)) {
@@ -1188,13 +1499,24 @@ export class ControllerNavigation {
     if (to && me.power.jump > 0 && !me.airJumped && mv.y < -2 && me.stun === 0 && sim.feetY(me) < to.y) input.jump = true;
     if (spans.some((s) => want >= s.lo && want <= s.hi)) return want;
     const on = (p: { x: number; y: number } | null) => (s: (typeof spans)[number]) => !!p && Math.abs(s.surface.y - p.y) < 0.3 && p.x >= s.surface.x0 - 0.5 && p.x <= s.surface.x1 + 0.5;
-    const pick = spans.find(on(to)) || spans.find(on(back)) ||
+    // a hop over something in the way (#218): land past it, on the nearest surface on the hop's side, when one can
+    // catch us; without this the hop came down where it started (the surface it left was preferred) and repeated
+    const d = this.hopAir;
+    const past = !to && d ? spans.filter((s) => !on(back)(s) && (d > 0 ? s.hi > mp.x + 0.3 : s.lo < mp.x - 0.3))
+      .reduce<(typeof spans)[number] | undefined>((best, s) => {
+        const far = (s: (typeof spans)[number]) => Math.max(s.lo - mp.x, mp.x - s.hi, 0) - s.surface.y * 0.01;
+        return !best || far(s) < far(best) ? s : best;
+      }, undefined) : undefined;
+    const pick = past || spans.find(on(to)) || spans.find(on(back)) ||
       spans.reduce<(typeof spans)[number] | undefined>((best, s) => {
         const d = Math.max(s.lo - want, want - s.hi, 0) - s.surface.y * 0.01;
         return !best || d < Math.max(best.lo - want, want - best.hi, 0) - best.surface.y * 0.01 ? s : best;
       }, undefined);
     if (pick) {
       if (to && !on(to)(pick)) {
+        // the jump cannot reach its landing from here (#218): that link failed; the next route leaves it out
+        const l = this.activeLink;
+        if (l && l.kind === "jump" && sim.tick - this.linkSince < 40) this.failLink(sim, l, "jump cannot reach its landing");
         this.activeLink = null;
         this.jumpTo = null;
       }

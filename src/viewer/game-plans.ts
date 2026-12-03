@@ -101,6 +101,7 @@ export class GamePlans {
       weapon: w === "fist" ? "fists" : (SHORT_NAME[w] ?? w),
       ...(w === "fist" ? {} : { ammo: { left, full, low: left / Math.max(1, full) <= shown.sim.ruleset.tactics.pickup.lowAmmoShare } }),
       wants: base.weapons.map((x) => SHORT_NAME[x] ?? x),
+      ...(f.alive && ctl.brain.thought.reason ? { doing: { need: ctl.brain.thought.need, why: ctl.brain.thought.reason } } : {}),
       rules: rules.map((r, k) => ({ label: r.label, on: !!this.ruleOn[i]?.[k] })),
       autopilot: !!this.autopilot[i],
       out: !f.alive,

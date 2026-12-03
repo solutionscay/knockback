@@ -171,6 +171,8 @@ export interface DetailsInput {
   weapon: string;
   ammo?: { left: number; full: number; low: boolean };
   wants: readonly string[];
+  /** what the fighter is doing now and why (#218): its need (Survive, Position, Arm, Fight, Unstick) and the reason */
+  doing?: { need: string; why: string };
   /** the fighter's rules; `on` marks the ones in force now */
   rules: readonly { label: string; on: boolean }[];
   autopilot: boolean;
@@ -193,6 +195,8 @@ export function detailRows(d: DetailsInput): DetailRow[] {
   if (d.levels && up(d.levels) !== up(d.build)) rows.push({ k: "LEVELS", v: up(d.levels) });
   if (d.autopilot) rows.push({ k: "PLAN", v: "AUTOPILOT · THE HOUSE BOT PLAYS", tone: "dim" });
   else rows.push({ k: "PLAN", v: up(`${d.stanceRule ?? d.stance} · ${d.retaliate}`), ...(d.stanceRule ? { tone: "rule" as const } : {}) });
+  // Survive and Unstick are the only times the plan is not what moves the fighter: they stand out
+  if (d.doing) rows.push({ k: "DOING", v: up(`${d.doing.need} · ${d.doing.why}`), ...(d.doing.need === "Survive" || d.doing.need === "Unstick" ? { tone: "low" as const } : {}) });
   rows.push({ k: "TARGET", v: `→ ${up(d.targetRule ?? d.target)}`, ...(d.targetRule ? { tone: "rule" as const } : {}) });
   rows.push({ k: "WEAPON", v: d.ammo ? `${up(d.weapon)} ${d.ammo.left}/${d.ammo.full}` : up(d.weapon), tone: d.ammo?.low ? "low" : "accent" });
   rows.push(d.wants.length ? { k: "WANTS", v: up(d.wants.join(" > ")) } : { k: "WANTS", v: "ANYTHING", tone: "dim" });

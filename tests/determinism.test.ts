@@ -60,13 +60,16 @@ const GOLDEN = {
   // #176 rebased on #180 (freeze gun and tanks): every hash moves again, new values below
   // #172: Rising water changes both Classic forest fights at seed 1001. The Close Quarters fight ends before
   // the tide arrives, and seed 7 plays on warehouse, which has no tide.
-  fight: "504b60bc",
-  fightWithUpdate: "8859c7f1",
-  closeQuarters: "f6664155",
+  // #218 (brain stage 2): the needs layer. Every bot now notices a threat after its reaction delay, plays its plan's
+  // stance to the end of the round (pressure, not a forced rush), leaves fire, flame, blast and bad ground first, and
+  // gives up a jump that goes nowhere. Every bot round plays differently, so every hash here moves
+  fight: "109df1a3",
+  fightWithUpdate: "a928540c",
+  closeQuarters: "a092818d",
   // house bots play their souls' builds (#80)
-  match: ["d2779954", "2c3b9c77", "4b2414d4"],
+  match: ["54d180a9", "ca91c516", "81585d0c"],
   /** the same match with every house bot on a neutral build: the old game (#79) */
-  neutralMatch: ["a56e36be", "76051e50", "f23c0de7"],
+  neutralMatch: ["e09c0f49", "a8ef8204", "8d688f62"],
 };
 
 const fight = (seed: number, opts: ConstructorParameters<typeof Fight>[2] = {}, updates: PlanUpdate[] = []) => {

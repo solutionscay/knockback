@@ -1,6 +1,6 @@
 import type { Theme } from "./themes";
 import * as C from "./constants";
-import { AIM_NOISE, PATIENCE, PICKUP, RULE_EVAL, WALL_PURSUIT } from "./controller-tuning";
+import { AIM_NOISE, BRAIN, PATIENCE, PICKUP, RULE_EVAL, WALL_PURSUIT } from "./controller-tuning";
 import { MAT_DENSITY, MAT_HP, Mat } from "./grid";
 import { LEVEL, LEVEL_THEMES, PROP_HALF, SPAWNS, THEMES, WALLS } from "./level-config";
 import { POWER_LIST, WEAPON_LIST, type Weapon } from "./sim-types";
@@ -191,5 +191,5 @@ export const RULESET_DEFAULTS = {
   builds: BUILDS,
   morale: MORALE,
   round: { maxRounds: 3, winsToTake: 2, fightTicks: C.FIGHT_TICKS, finishTicks: C.FINISH_TICKS },
-  tactics: { weapons: TACTICAL_WEAPONS, stances: STANCES, aimNoise: AIM_NOISE, patience: PATIENCE, pickup: PICKUP, wall: WALL_PURSUIT, ruleEval: RULE_EVAL, reflex: C.REFLEX, forceField: FIELD_TACTICS },
+  tactics: { weapons: TACTICAL_WEAPONS, stances: STANCES, aimNoise: AIM_NOISE, patience: PATIENCE, pickup: PICKUP, wall: WALL_PURSUIT, ruleEval: RULE_EVAL, reflex: C.REFLEX, forceField: FIELD_TACTICS, brain: BRAIN },
 };

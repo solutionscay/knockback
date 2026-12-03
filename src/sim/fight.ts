@@ -31,6 +31,8 @@ export interface FightOptions {
   level?: LevelDef;
   /** Morale at the start of this round, per fighter (nudges aim; see morale.ts). */
   morale?: MoraleState[];
+  /** Ticks before each fighter notices a new threat (#218: from its soul's temperament; the ruleset's base without). */
+  reaction?: number[];
   /** Turn morale's behavior nudges off (for A/B stats). */
   noMoraleEffect?: boolean;
   /** Names/colors from the souls (cosmetic: never affects the fight). */
@@ -144,7 +146,7 @@ export class Fight {
     this.controllers = this.sim.fighters.map((f) => {
       const m = opts.morale?.[f.id];
       const k = m && !opts.noMoraleEffect ? this.sim.ruleset.morale.aim[m].aim : 1;
-      return new Controller(f.id, this.sim.ruleset.tactics.aimNoise * k);
+      return new Controller(f.id, this.sim.ruleset.tactics.aimNoise * k, seed, opts.reaction?.[f.id] ?? this.sim.ruleset.tactics.brain.reaction.base);
     });
     for (const [i, c] of this.controllers.entries()) {
       c.peers = this.controllers;

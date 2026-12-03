@@ -124,6 +124,17 @@ test("DETAILS rows: ammo, a rule in force, autopilot, out", () => {
   expect(detailRows({ ...plan, out: true }).map((r) => r.k)).toEqual(["STATUS", "BUILD"]);
 });
 
+test("DETAILS rows: what the fighter is doing and why (#218), under the plan; Survive and Unstick stand out", () => {
+  const rows = detailRows({ ...plan, doing: { need: "Position", why: "to the next cover from Lug" } });
+  expect(rows.map((r) => r.k)).toEqual(["BUILD", "LEVELS", "PLAN", "DOING", "TARGET", "WEAPON", "WANTS"]);
+  expect(rows.find((r) => r.k === "DOING")).toEqual({ k: "DOING", v: "POSITION · TO THE NEXT COVER FROM LUG" });
+  expect(detailRows({ ...plan, doing: { need: "Survive", why: "outside the zone: back in" } }).find((r) => r.k === "DOING")).toEqual({ k: "DOING", v: "SURVIVE · OUTSIDE THE ZONE: BACK IN", tone: "low" });
+  expect(detailRows({ ...plan, doing: { need: "Unstick", why: "plan stalled 3.0 s: one step to the middle" } }).find((r) => r.k === "DOING")!.tone).toBe("low");
+  // nothing thought yet, or out: no row
+  expect(detailRows(plan).map((r) => r.k)).not.toContain("DOING");
+  expect(detailRows({ ...plan, out: true, doing: { need: "Fight", why: "x" } }).map((r) => r.k)).toEqual(["STATUS", "BUILD"]);
+});
+
 test("the knockout plate: who is out; the winner only when it ends the round", () => {
   const names = ["Lugy", "Tiktron", "Zaply", "Pluton"];
   // alive as the sim has it when the event fires or just after: the plate does not depend on which
