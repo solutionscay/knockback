@@ -172,6 +172,7 @@ export class SceneEffects {
       case "power": {
         if (!e.on) break;
         const f = sim.fighters[e.fighter]!;
+        if (f.removed) break;
         const p = sim.pos(f);
         const col = POWER_COLOR[e.power] ?? 0xffffff;
         this.fx.add({ x: p.x, y: p.y, kind: "ring", life: 0.45, size: 0.4, size1: 2.2, color: col, alpha: 1, aux: 0.16 });
@@ -293,6 +294,8 @@ export class SceneEffects {
       }
       case "jump": {
         const f = sim.fighters[e.fighter]!;
+        // a drained swimmer's last stroke comes in the tick its body leaves the world (#173): nothing left to draw at
+        if (f.removed) break;
         const v = fighters.get(f.id);
         if (e.air) {
           v.wingT = 0.35;
@@ -306,6 +309,7 @@ export class SceneEffects {
       }
       case "land": {
         const f = sim.fighters[e.fighter]!;
+        if (f.removed) break;
         const v = fighters.get(f.id);
         const k = Math.min(1, e.speed / 16);
         v.sx = 1 + 0.35 * k;
