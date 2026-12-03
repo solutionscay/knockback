@@ -1,5 +1,6 @@
 import { arenaQuarter } from "./level-spawns";
 import type { Controller } from "./controller";
+import { fighterCurrent } from "./current";
 import { Liquid, swimmable } from "./grid";
 import { hazardous, LIQUID_COST, runUp, type Link, type NavGraph, type Surface } from "./nav";
 import { clamp, length2D } from "./dmath";
@@ -1069,6 +1070,12 @@ export class ControllerNavigation {
     const atBody = g.liquidAt(mp.x, mp.y);
     const atFeet = g.liquidAt(mp.x, feet + 0.1);
     const wet = swimmable(atBody) || swimmable(atFeet);
+    const drain = fighterCurrent(sim, me);
+    if (drain) {
+      input.move = -drain.direction;
+      input.jump = true;
+      return;
+    }
     // #111: bobbing just above the water between strokes counts as afloat too
     const above = !me.grounded && !wet && swimmable(g.liquidAt(mp.x, feet - 0.6));
     if (!me.grounded && (wet || above)) {

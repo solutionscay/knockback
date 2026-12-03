@@ -1,4 +1,5 @@
 import RAPIER from "@dimforge/rapier2d-deterministic-compat";
+import { fighterCurrent } from "./current";
 import { DT, G, groups, SPEED_ACCEL_MUL } from "./constants";
 import type { Sim } from "./sim";
 import { ALL_WEAPONS, type Entity, type Fighter, type Input } from "./sim-types";
@@ -171,7 +172,8 @@ export function applyInput(sim: Sim, f: Fighter, inp: Input) {
   const target = clamp(inp.move, -1, 1) * speed;
   const F = sim.ruleset.combat.fighter;
   const accel = (f.grounded ? F.groundAccel : F.airAccel) * DT * (f.power.speed > 0 ? SPEED_ACCEL_MUL : 1) * foot.accel;
-  vx += clamp(target - vx, -accel, accel);
+  // An idle swimmer drifts. Active steering still competes with the current.
+  if (inp.move !== 0 || !fighterCurrent(sim, f)) vx += clamp(target - vx, -accel, accel);
   // #100: down (or down + jump) on a jump-through platform drops through it
   const dropping = !!inp.down && f.grounded && onOneWay(sim, f);
   if (dropping) {

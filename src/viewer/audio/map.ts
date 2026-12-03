@@ -49,6 +49,8 @@ export function cuesForEvent(e: SimEvent, ctx: MapContext): Cue[] {
   const at = (id: number) => ctx.fighterPos(id) ?? { x: undefined, y: undefined };
   switch (e.type) {
     case "floodRise": return [cue("flood.surge", undefined, undefined, 0.85, 1, e.tick)];
+    case "drain": return [cue("water.drain", e.x, e.y, 0.9, 0.85, e.tick)];
+    case "splash": return e.current ? [cue("water.drain", e.x, e.y, 0.4, 1.35, e.tick)] : [];
     case "tankBurst": return [cue("tank.burst", e.x, e.y, 1, e.tank === "waterTank" ? 1.2 : 0.8, e.tick + e.entity)];
     case "teleport": return [cue("pad.warp", e.x, e.y, 0.65, 0.8, e.tick), cue("pad.warp", e.exitX, e.exitY, 0.85, 1.15, e.tick)];
     case "explosion": {

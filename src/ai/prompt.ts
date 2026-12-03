@@ -135,6 +135,7 @@ function levelLine(lv: LevelDef, ruleset: Ruleset): string {
     count("waterTank") ? `${count("waterTank")} water tanks (blast one to wash nearby fighters away and douse fires)` : "",
     count("oilTank") ? `${count("oilTank")} oil tanks (blast one to spill slippery, flammable oil)` : "",
     ruleset.arena.flood.themes.includes(lv.theme) ? `rising water from ${ruleset.arena.flood.firstTick / TICK_RATE} s, one row every ${ruleset.arena.flood.intervalTicks / TICK_RATE} s for ${ruleset.arena.flood.riseRows} rows; seek higher ground inside the zone` : "",
+    ...(lv.drains ?? []).map(d => `water runs ${d.direction < 0 ? "left" : "right"} to a submerged drain at x ${d.x} m; a swimmer caught there rings out`),
     lv.teleportPads ? `linked teleport pads at x ${lv.teleportPads.map(p => r(p.x)).join(" and ")} m (step on one to cross with your speed intact)` : "",
     count("tnt") ? `${count("tnt")} TNT` : "",
     count("glass") ? `${count("glass")} glass panes` : "",
@@ -275,7 +276,7 @@ export function rulesSection(examples: string[], ruleset: Ruleset = CLASSIC): st
   const usable = `${holds}${ruleset.pickups.forceField.enabled ? ", or forcefield to deploy it" : ""}`;
   return [
     `RULES (optional, max 4, first wins): active while triggered, for at least ${tuning.minOnTicks / TICK_RATE} s. A rule that never fires does nothing.`,
-    `when (+ its keys): ${enabledTriggers(ruleset).includes("flood_rising") ? "flood_rising (after the tide starts) | " : ""}holds who,item | my_health_below value 10-90 | health_below who,value | near_ledge who | near_barrel who | near_tank who (beside a liquid tank) | near_pad who (near a teleport pad) | on_streak who,value 1-3 (knockouts) | chasing_me who (3 s+) | hit_me who (last 3 s) | item_near item (close) | alone_with (last two) | in_open who (I have a clear shot) | has_long_gun who | in_cover (me)`,
+    `when (+ its keys): ${enabledTriggers(ruleset).includes("flood_rising") ? "flood_rising (after the tide starts) | " : ""}holds who,item | my_health_below value 10-90 | health_below who,value | near_ledge who | near_barrel who | near_tank who (beside a liquid tank) ${enabledTriggers(ruleset).includes("in_current") ? "| in_current who (caught in flowing water) " : ""}| near_pad who (near a teleport pad) | on_streak who,value 1-3 (knockouts) | chasing_me who (3 s+) | hit_me who (last 3 s) | item_near item (close) | alone_with (last two) | in_open who (I have a clear shot) | has_long_gun who | in_cover (me)`,
     `who: anyone | enemy | target | name. do: target | avoid | seek item | use item (${usable}) | stance "stance": ${RULE_STANCES.join("/")} | retaliate "retaliate": attacker/turn/ignore | dig (dig toward the target through soft ground when no way leads there). target/avoid need a fighter trigger. With holds or item_near, use "do_item" for the action.`,
     `Examples: ${examples.join(" ")}`,
   ].join("\n");

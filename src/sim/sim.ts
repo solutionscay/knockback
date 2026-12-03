@@ -436,6 +436,7 @@ export class Sim {
       for (let i = 0; i < 8; i++) mix(buf.getUint8(i));
     };
     num(this.tick);
+    for (const d of this.level.drains ?? []) { num(d.x0); num(d.x1); num(d.top); num(d.x); num(d.y); num(d.direction); }
     for (const pad of this.level.teleportPads ?? []) { num(pad.x); num(pad.y); }
     if (this.liquids.floodHeight !== null) num(this.liquids.floodHeight);
     num(this.suddenDeath);

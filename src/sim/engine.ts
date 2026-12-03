@@ -11,7 +11,12 @@
  * matters: a record that no longer reaches its stored hash is marked older at that point (recordEngine, and the
  * server's replay of a stored round).
  *
- * Needs initPhysics() first. Worked out once per process (about 3 s on an M-series Mac, CPU).
+ * The final duel too: each theme has a second reference round, on a seed whose last two fighters end up bare-handed
+ * (DUEL_SEEDS). Seed 88 never reaches that phase on any map, so #213 (pickup or opponent in an unarmed duel) changed
+ * how about 3% of LAN rounds replay and left the stamp alone. The engine-stamp test checks each duel round still
+ * reaches a bare-handed duel; when a change moves one off it, pick the next seed that does.
+ *
+ * Needs initPhysics() first. Worked out once per process (about 6 s on an M-series Mac, CPU).
  */
 import { exampleSouls } from "./souls";
 import type { FightRecord } from "./fight";
@@ -23,15 +28,33 @@ import { ALL_THEMES, type Theme } from "./themes";
 export const OLDER_ENGINE = "older";
 
 const REFERENCE_SEED = 88;
+/** Per theme, a seed whose Classic reference round ends in a bare-handed duel of the last two (the final duel). */
+export const DUEL_SEEDS: Readonly<Record<Theme, number>> = {
+  warehouse: 26, rooftop: 48, junkyard: 32, construction: 57, beach: 12, forest: 30, cave: 48, space: 2, testbed: 23,
+};
 let stamp: string | null = null;
 
+/** Ticks of a round's final duel: two fighters left, neither holding a weapon. */
+const duelTicks = new WeakMap<FightRecord, number>();
+export function finalDuelTicks(f: FightRecord): number {
+  return duelTicks.get(f) ?? 0;
+}
+
 /** One reference round on a theme: `base` with only that theme enabled, one round, played to the end. */
-export function referenceRound(theme: Theme, base: Ruleset = CLASSIC): FightRecord {
+export function referenceRound(theme: Theme, base: Ruleset = CLASSIC, seed = REFERENCE_SEED): FightRecord {
   const ruleset: Ruleset = { ...base, arena: { ...base.arena, enabledThemes: [theme] }, round: { ...base.round, maxRounds: 1, winsToTake: 1 } };
-  const m = new Match(REFERENCE_SEED, { souls: exampleSouls(), ruleset });
-  m.playToEnd();
+  const m = new Match(seed, { souls: exampleSouls(), ruleset });
+  m.prepareRound();
+  const sim = m.fight!.sim;
+  let duel = 0;
+  while (!m.step()) {
+    const live = sim.alive();
+    if (live.length === 2 && live.every((f) => f.weapons.every((w) => w === "fist"))) duel++;
+  }
+  m.finishRound();
   const r = m.record.rounds[0]!;
   if (r.fight.level.theme !== theme) throw new Error(`engine stamp: the ${theme} reference round played on ${r.fight.level.theme}`);
+  duelTicks.set(r.fight, duel);
   return r.fight;
 }
 
@@ -41,10 +64,24 @@ export function referenceHash(theme: Theme, base: Ruleset = CLASSIC): string {
 }
 
 let rounds: Record<Theme, FightRecord> | null = null;
+let duels: Record<Theme, FightRecord> | null = null;
 
 /** This engine's reference rounds on Classic, one per theme in the registry (in registry order; played once per process). */
 export function referenceRounds(): Readonly<Record<Theme, FightRecord>> {
   return (rounds ??= Object.fromEntries(ALL_THEMES.map((t) => [t, referenceRound(t)])) as Record<Theme, FightRecord>);
+}
+
+/** This engine's final-duel reference rounds on Classic, one per theme (DUEL_SEEDS; played once per process). */
+export function duelRounds(): Readonly<Record<Theme, FightRecord>> {
+  return (duels ??= Object.fromEntries(ALL_THEMES.map((t) => [t, referenceRound(t, CLASSIC, DUEL_SEEDS[t])])) as Record<Theme, FightRecord>);
+}
+
+/** Every reference hash the stamp folds: `theme` for the seed-88 round, `theme:duel` for the final-duel round. */
+export function referenceHashes(): Record<string, string> {
+  return {
+    ...Object.fromEntries(Object.entries(referenceRounds()).map(([t, f]) => [t, f.finalHash])),
+    ...Object.fromEntries(Object.entries(duelRounds()).map(([t, f]) => [`${t}:duel`, f.finalHash])),
+  };
 }
 
 /** The stamp for a set of reference hashes: `e-` and an FNV-1a fold of every `theme:hash` (any one moving moves it). */
@@ -56,7 +93,7 @@ export function stampOf(hashes: Readonly<Record<string, string>>): string {
 
 /** The current engine's stamp (worked out once per process). */
 export function engineStamp(): string {
-  return (stamp ??= stampOf(Object.fromEntries(Object.entries(referenceRounds()).map(([t, f]) => [t, f.finalHash]))));
+  return (stamp ??= stampOf(referenceHashes()));
 }
 
 /** A record as saved, with the engine stamp new records carry (absent on records from before stamps). */

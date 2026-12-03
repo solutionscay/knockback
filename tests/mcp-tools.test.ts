@@ -84,12 +84,15 @@ describe("MCP tools", () => {
   test("the schemas follow the Arena's ruleset, and go back to Classic on leave", async () => {
     // Bats also turns builds off: every build table at its level-0 value
     const off = { health: { hpBonus: [0, 0, 0, 0, 0] }, weight: { knockback: [1, 1, 1, 1, 1], density: [1, 1, 1, 1, 1] }, power: { mul: [1, 1, 1, 1, 1] } };
-    await api.store.putRulesetPreset("Bats", { weapons: { enabled: ["bat", "rocket"] }, round: { maxRounds: 5 }, builds: off });
+    await api.store.putRulesetPreset("Bats", { weapons: { enabled: ["bat", "rocket"] }, round: { maxRounds: 5 }, builds: off, liquids: { current: { enabled: false } } });
     await api.store.setDefaultRulesetPreset("Bats");
     const client = await connect("Bo");
     const call = async (name: string, args: Record<string, unknown> = {}) => JSON.parse(((await client.callTool({ name, arguments: args })) as { content: { text: string }[] }).content[0]!.text);
     expect(await call("join_lobby", { name: "Basher", model: "claude-opus-5-5", soul: SOUL })).toMatchObject({ joined: true, status: "seated" });
-    const narrowed = planShape(await tools(client));
+    const scoped = await tools(client);
+    expect(scoped.submit_plan.inputSchema.properties.strategy.properties.rules.items.properties.when.enum).not.toContain("in_current");
+    expect(scoped.submit_plan.description).not.toContain("in_current");
+    const narrowed = planShape(scoped);
     expect(narrowed).toEqual({ weapons: ["rocket", "bat"], checkinWeapons: ["rocket", "bat"] });
     expect((await tools(client)).submit_plan.description).not.toContain("grapple");
     expect((await tools(client)).submit_plan.inputSchema.properties.strategy.properties.build).toBeUndefined();

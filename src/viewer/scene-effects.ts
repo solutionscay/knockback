@@ -53,6 +53,10 @@ export class SceneEffects {
       case "floodRise":
         this.float("RISING WATER", sim.zone.center, e.y + 1, 0x86e6ff, 0.9);
         break;
+      case "drain":
+        this.fx.add({ x: e.x, y: e.y, kind: "ring", life: 0.42, size: 0.9, size1: 0.08, color: 0x9ceaff, alpha: 0.9, aux: 0.13 });
+        if (e.fighter !== undefined) this.float("SWEPT OUT!", e.x, e.y + 1.4, 0xb9f6ff, 0.9);
+        break;
       case "tankBurst": {
         const water = e.tank === "waterTank";
         const color = water ? 0x64d5ff : 0x9c713d;

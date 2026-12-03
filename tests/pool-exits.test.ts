@@ -40,6 +40,8 @@ describe("pool exits (#152)", () => {
         const lv = generateLevel(seed, undefined, rs);
         for (const e of poolExits(lv, themed)) {
           pools++;
+          const drain = lv.drains?.find(d => d.x0 === e.x0);
+          if (drain) expect(e.ok[drain.direction < 0 ? 1 : 0]).toBe(true);
           expect({ seed, pool: e.x0, ok: e.ok[0] || e.ok[1] }).toEqual({ seed, pool: e.x0, ok: true });
         }
       }

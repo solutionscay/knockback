@@ -414,6 +414,7 @@ export const ARMORY = { nearSpawn: 1, spawnOffset: 3.5, middle: 3, minGap: 1.5, 
  */
 export const LIQUIDS = {
   flowTicks: 6,
+  current: { enabled: true, acceleration: 8, speed: 1.8, intakeRadius: 0.45 },
   water: { speedMul: 0.55, accelMul: 0.6, buoyancy: 0.85, sinkSpeed: 1.5, strokeSpeed: 5.8, strokeTicks: 16 },
   oil: { accelMul: 0.18, burnTicks: 210, spreadTicks: 12, dps: 9 },
   lava: { dps: 16, meltDps: 2.5 },

@@ -60,9 +60,15 @@ const GOLDEN = {
   // #176 rebased on #180 (freeze gun and tanks): every hash moves again, new values below
   // #172: Rising water changes both Classic forest fights at seed 1001. The Close Quarters fight ends before
   // the tide arrives, and seed 7 plays on warehouse, which has no tide.
-  fight: "504b60bc",
-  fightWithUpdate: "8859c7f1",
-  closeQuarters: "f6664155",
+  // #173: forest fight 1001 has a water intake. Its position enters the hash and swimmers steer upstream.
+  // Both Classic plans and Close Quarters change. Seed 7 has no current and keeps every match hash.
+  // #173 rebased on #172: both Classic plans see the tide and the intake. Close Quarters ends before the
+  // tide arrives, so it keeps the #173 hash. Every match hash stays the same.
+  // #173 tuned (slower current, smaller intake) and #172's zone squeeze once the tide comes in: both Classic
+  // forest plans move. Close Quarters and every match hash stay the same.
+  fight: "e450dc3e",
+  fightWithUpdate: "e76febb5",
+  closeQuarters: "cf5eb885",
   // house bots play their souls' builds (#80)
   match: ["d2779954", "2c3b9c77", "4b2414d4"],
   /** the same match with every house bot on a neutral build: the old game (#79) */

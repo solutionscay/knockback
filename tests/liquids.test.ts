@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CELL, CLASSIC, Grid, initPhysics, Mat, Match, NO_INPUT, Sim, exampleSouls, generateLevel, type Input, type LevelDef, type SimEvent } from "../src/sim";
+import { poolDrains, currentAt } from "../src/sim/current";
 import { Liquid } from "../src/sim/grid";
 import { NavGraph } from "../src/sim/nav";
 import { validateRuleset, type Ruleset } from "../src/sim/ruleset";
@@ -70,6 +71,57 @@ function scene() {
 }
 
 describe("liquids", () => {
+  test("a wet intake rings out fighters, preserves hit credit and carries loose pickups", () => {
+    const { sim, put, run, events } = scene();
+    const [drain] = poolDrains([{ x0: -15, x1: -12, y: 0, depth: 4, liquid: Liquid.Water }]);
+    sim.level.drains = [drain!];
+    const hash = sim.hash();
+    sim.level.drains = [];
+    expect(sim.hash()).not.toBe(hash);
+    sim.level.drains = [drain!];
+    const f = put(0, drain!.x, drain!.y + sim.ruleset.combat.fighter.halfHeight + sim.ruleset.combat.fighter.radius);
+    f.lastHitBy = 1;
+    f.lastHitTick = sim.tick;
+    const carried = sim.spawnItem("rocket", -13, -0.8);
+    const lost = sim.spawnItem("shield", drain!.x, drain!.y);
+    run(1);
+    expect(carried.body.linvel().x).toBeLessThan(0);
+    expect(lost.dead).toBe(true);
+    expect(f.koCause).toBe("ringout");
+    expect(f.koBy).toBe(1);
+    expect(events.filter(e => e.type === "drain")).toHaveLength(2);
+    const g = sim.grid;
+    g.set(g.cx(drain!.x), g.cy(drain!.y), Mat.Ice);
+    expect(currentAt(sim, drain!.x, drain!.y)).toBeUndefined();
+  });
+
+  test("falling into moving water carries an idle swimmer into the drain", () => {
+    const { sim, put, run } = scene();
+    sim.level.drains = poolDrains([{ x0: -15, x1: -12, y: 0, depth: 4, liquid: Liquid.Water }]);
+    const f = put(0, -13.5, 0.8);
+    run(180);
+    expect(f.koCause).toBe("ringout");
+  });
+
+  test("a swimmer strokes out upstream against the current", () => {
+    const { sim, put, run, inputs } = scene();
+    sim.level.drains = poolDrains([{ x0: -15, x1: -12, y: 0, depth: 4, liquid: Liquid.Water }]);
+    const f = put(0, -13.5, -0.4);
+    run(1);
+    expect(sim.vel(f).x).toBeLessThan(0);
+    inputs[0] = { ...NO_INPUT, move: 1, jump: true };
+    run(90);
+    expect(f.alive).toBe(true);
+    expect(sim.pos(f).x).toBeGreaterThan(-12);
+  });
+
+  test("the ruleset validates the current and can disable drains", () => {
+    for (const bad of [{ speed: 0 }, { speed: 9 }, { acceleration: -1 }, { acceleration: 17 }, { intakeRadius: 1.1 }])
+      expect(() => validateRuleset({ liquids: { current: bad } })).toThrow();
+    const off = validateRuleset({ arena: { enabledThemes: ["forest"] }, liquids: { current: { enabled: false } } });
+    expect(generateLevel(3, undefined, off).drains).toBeUndefined();
+  });
+
   test("water: a fighter in it sinks slowly, swims up with jump, and stops burning", () => {
     const { sim, run, put, inputs, events } = scene();
     const f = put(0, -14.5 + 0.25, 1.5);

@@ -6,6 +6,7 @@
  * each time. The controller reads the effective overrides; the base
  * strategy is never changed, so it comes back when a rule stops.
  */
+import { fighterCurrent } from "./current";
 import type { Controller } from "./controller";
 import { FORCE_FIELD, isPickupWeapon } from "./sim-types";
 import { hasLongGun, inCover, inOpen } from "./tactical";
@@ -79,6 +80,8 @@ export class RuleEngine {
       }
       case "flood_rising":
         return { on: sim.liquids.floodHeight !== null, who: [] };
+      case "in_current":
+        return this.some(cand().filter(f => fighterCurrent(sim, f)));
       case "near_pad":
         return this.some(cand().filter(f => sim.level.teleportPads?.some(p =>
           Math.hypot(sim.pos(f).x - p.x, sim.feetY(f) - p.y) <= sim.ruleset.arena.teleport.ruleReach)));

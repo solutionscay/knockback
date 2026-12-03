@@ -34,6 +34,7 @@ describe("level generation", () => {
     // #127: space joins: seeds pick from eight (again, a seed that keeps its theme keeps its level)
     // #175: Tanks replace a barrel on beach and construction maps.
     // #176: Levels with enough room include the linked pads.
+    // #173: forest 16 and beach 18 include their submerged intakes.
     expect(summary(CLASSIC)).toEqual([
       "junkyard/0/57f7b54e",
       "rooftop/1/f7287435",
@@ -50,9 +51,9 @@ describe("level generation", () => {
       "cave/8/6e431863",
       "cave/0/4959ea05",
       "construction/0/825d2abb",
-      "forest/0/a713fda5",
+      "forest/0/6f9d1deb",
       "warehouse/2/337cfbbb",
-      "beach/0/be5c8935",
+      "beach/0/047bf0b5",
       "space/0/4cbf2556",
       "warehouse/2/d40c9187",
       "rooftop/0/d229b012",
@@ -76,9 +77,9 @@ describe("level generation", () => {
       "cave/1/794e8fdc",
       "cave/0/e35b214f",
       "construction/1/4761ad94",
-      "forest/1/6bc9c412",
+      "forest/1/e95b215e",
       "warehouse/0/867a26d6",
-      "beach/0/c0be488d",
+      "beach/0/6f41546d",
       "space/2/9d89297f",
       "warehouse/2/76d57405",
       "rooftop/1/9451cbcc",
