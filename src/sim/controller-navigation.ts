@@ -122,7 +122,12 @@ export class ControllerNavigation {
   /** hold (#38): the spot this fighter defends */
   holdSpot: { surface: number; x: number; y: number } | null = null;
 
-  constructor(private readonly controller: Pick<Controller, "fighterId" | "stanceNow" | "pressing" | "rules" | "lastFight">) {}
+  constructor(private readonly controller: Pick<Controller, "fighterId" | "stanceNow" | "pressing" | "rules" | "lastFight" | "senses" | "skills">) {}
+
+  /** The go-to skill's report (#218): failed, with why. */
+  private fail(sim: Sim, reason: string) {
+    this.controller.skills.set("goto", "failed", reason, sim.tick);
+  }
 
   private addBlocker(sim: Sim, me: Fighter, dir: 1 | -1): boolean {
     const s = me.surface >= 0 ? sim.nav.surfaces[me.surface] : undefined;
@@ -137,6 +142,7 @@ export class ControllerNavigation {
   /** The way on is blocked right here (#88: a prop under a low roof): plan around it now. */
   private blockWay(sim: Sim, me: Fighter, dir: 1 | -1) {
     if (!this.addBlocker(sim, me, dir)) return;
+    this.fail(sim, "blocked: no way past");
     const g = this.goal;
     if (g?.item !== undefined) this.skipItems.set(g.item, sim.tick + sim.ruleset.tactics.pickup.skipTicks);
     this.goal = null;
@@ -234,6 +240,7 @@ export class ControllerNavigation {
     // #163: on the way to a pickup with debris in front: punch through it first
     if (this.startClearing(sim, me, want)) return false;
     this.addBlocker(sim, me, want);
+    this.fail(sim, hopping ? "jump goes nowhere" : pacing ? "pacing in place" : "pushing in place");
     if (g?.item !== undefined) this.skipItems.set(g.item, sim.tick + sim.ruleset.tactics.pickup.skipTicks);
     if (g && g.surface !== me.surface) this.markBad(sim, g.surface, sim.ruleset.tactics.patience.avoidTicks);
     this.escapeDir = want === 1 ? -1 : 1;
@@ -293,6 +300,7 @@ export class ControllerNavigation {
     const feet = sim.feetY(me);
     const P = sim.ruleset.pickups.item;
     const giveUp = () => {
+      this.fail(sim, "pickup out of reach under cover");
       this.skipItems.set(item, sim.tick + sim.ruleset.tactics.pickup.skipTicks);
       this.coverPress = 0;
       this.nextEval = sim.tick;
@@ -367,9 +375,10 @@ export class ControllerNavigation {
     }
     if (++this.idle < IDLE_TICKS) return false;
     this.idle = 0;
+    this.fail(sim, "standing with no shot");
     // no route to the target and nothing carried reaches it (#88): no spot gives a shot, so no search for one (it
     // only paces back and forth); wait at the nearest point, or go for a pickup that reaches
-    if (me.surface >= 0 && target.surface >= 0 && sim.nav.fighterPlan(sim.grid, me.surface, sim.pos(me).x).cost[target.surface] === Infinity) {
+    if (me.surface >= 0 && target.surface >= 0 && this.controller.senses.route!.cost[target.surface] === Infinity) {
       const tp = sim.pos(target), mp = sim.pos(me);
       const reach = me.weapons.reduce((r, w) => Math.max(r, weaponReach(sim.ruleset, me, w).max), weaponReach(sim.ruleset, me, "fist").max);
       if (reach < length2D(tp.x - mp.x, tp.y - mp.y) - 2) {
@@ -390,7 +399,7 @@ export class ControllerNavigation {
    */
   tunnel(sim: Sim, me: Fighter, target: Fighter): { x: number; y: number } | null {
     if (sim.tick - this.strandedAt > 120 || !me.grounded || me.stun > 0 || Math.abs(sim.vel(me).x) > 0.8) return null;
-    if (me.surface < 0 || target.surface < 0 || sim.nav.fighterPlan(sim.grid, me.surface, sim.pos(me).x).cost[target.surface] !== Infinity) {
+    if (me.surface < 0 || target.surface < 0 || this.controller.senses.route!.cost[target.surface] !== Infinity) {
       this.strandedAt = -1e9;
       return null;
     }
@@ -537,6 +546,7 @@ export class ControllerNavigation {
         else if (d < this.chase.best - 0.5 || this.clearing?.item === best.item) this.chase = { id: best.item!, best: Math.min(d, this.chase.best), since: sim.tick };
         else if (sim.tick - this.chase.since > sim.ruleset.tactics.pickup.giveUpTicks) {
           // weapons are few (#95): bare-handed or low, try that one again soon
+          this.fail(sim, "no closer to the pickup");
           const again = (!armed || low) && sim.items().some((e) => e.id === best!.item && isWeaponItem(e.itemType));
           this.skipItems.set(best.item!, sim.tick + (again ? sim.ruleset.tactics.pickup.rearmSkipTicks : sim.ruleset.tactics.pickup.skipTicks));
           this.chase = null;
@@ -842,6 +852,7 @@ export class ControllerNavigation {
       this.jumpTo = null;
     }
     const from = pool ?? surf;
+    if (!from) this.fail(sim, "off the route graph");
     if (from) {
       let plan = nav.fighterPlan(sim.grid, from.id, mp.x, sim.tick >= me.teleportReadyAt);
       // the zone is coming and no jump we can make leads into it: a risky jump beats being pushed into the pit
@@ -862,9 +873,14 @@ export class ControllerNavigation {
       }
       const goal = this.goal!;
       moveTarget = goal.x;
+      const there = me.grounded && goal.surface === me.surface && Math.abs(goal.x - mp.x) < 0.35;
+      this.controller.skills.set("goto", there ? "done" : "running", "", sim.tick);
       if (me.grounded && this.activeLink && me.jumpCd === 0) this.activeLink = null;
       // a jump still "in flight" for too long (bouncing on a pad, wedged): drop it
-      if (this.activeLink && sim.tick - this.linkSince > sim.ruleset.tactics.patience.linkTicks) this.activeLink = null;
+      if (this.activeLink && sim.tick - this.linkSince > sim.ruleset.tactics.patience.linkTicks) {
+        this.activeLink = null;
+        this.fail(sim, "jump took too long");
+      }
       // stuck watchdog: no progress toward the goal for a while
       const gy = nav.surfaces[goal.surface]?.y ?? sim.feetY(me);
       const gd = Math.abs(mp.x - goal.x) + Math.abs(sim.feetY(me) - gy) * 0.5;
@@ -876,6 +892,7 @@ export class ControllerNavigation {
         pr.since = sim.tick;
       } else if (gd > 1.2 && sim.tick - pr.since > sim.ruleset.tactics.patience.stuckTicks) {
         this.stuckCount++;
+        this.fail(sim, "stuck: no progress");
         if (goal.surface !== me.surface) this.markBad(sim, goal.surface, sim.ruleset.tactics.patience.avoidTicks);
         this.dig = { until: sim.tick + sim.ruleset.tactics.patience.digTicks, dir: goal.x >= mp.x ? 1 : -1 };
         this.activeLink = null;
@@ -1053,6 +1070,7 @@ export class ControllerNavigation {
       if (onLiveGround(sim, mp.x + dir * ahead, feet)) {
         input.move = 0;
         input.jump = false;
+        this.fail(sim, "blocked: live ground");
         return;
       }
     }
@@ -1095,6 +1113,7 @@ export class ControllerNavigation {
       const cx = g.cx(edge + dir * 0.3);
       if (hazardous(g.liqAt(cx, cy))) {
         input.move = 0;
+        this.fail(sim, "blocked: lava or acid");
         return;
       }
       if (g.solid(cx, cy)) return;
@@ -1119,6 +1138,7 @@ export class ControllerNavigation {
     if (room > 0.35) return;
     if (nav.fallBelow(sim.grid, edge + dir * 0.6, s.y) !== Infinity) return;
     input.move = 0;
+    this.fail(sim, "blocked: ledge");
     // a hop with no walk is a jump in place (#88)
     if (this.hopped) input.jump = false;
   }

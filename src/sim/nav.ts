@@ -7,7 +7,7 @@
  * same mobility (builds do not change it, #83), so one graph serves every fighter, level generation and validation.
  */
 import { CLASSIC, type Ruleset } from "./ruleset";
-import { CELL, F_BRIDGE, Liquid, Mat, type Grid } from "./grid";
+import { F_BRIDGE, Liquid, Mat, type Grid } from "./grid";
 
 export interface Surface {
   id: number;
@@ -208,9 +208,27 @@ export class NavGraph {
     }
   }
 
+  /**
+   * The route cache (#218): while the world stands still (a controller is thinking, between two sim steps), the same
+   * search from the same spot is answered once. hold() starts it, release() ends it; outside the two every call searches.
+   */
+  private memo: Map<string, ReturnType<NavGraph["plan"]>> | null = null;
+  hold() {
+    this.memo = new Map();
+  }
+  release() {
+    this.memo = null;
+  }
+
   /** The plan fighters follow (#69): only the jumps and drops a fighter can make (`canFly`). */
   fighterPlan(grid: Grid, start: number, x: number, canTeleport = true) {
-    return this.plan(start, x, (l) => (canTeleport || l.kind !== "teleport") && this.canFly(grid, l));
+    const search = () => this.plan(start, x, (l) => (canTeleport || l.kind !== "teleport") && this.canFly(grid, l));
+    const memo = this.memo;
+    if (!memo) return search();
+    const key = `${start}:${x}:${canTeleport ? 1 : 0}`;
+    let found = memo.get(key);
+    if (!found) memo.set(key, (found = search()));
+    return found;
   }
 
   /** Can a fighter fly link `l` (arcClear), cached per link: the plan asks for the same links many times. */

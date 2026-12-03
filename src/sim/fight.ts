@@ -257,7 +257,7 @@ export class Fight {
             this.stats.hit(e.source, e.target, e.damage, e.cause, dist, behind, e.tick);
             this.lastHit[e.target] = { by: e.source, dist };
             this.hitLog.push({ tick: e.tick, by: e.source, target: e.target, damage: e.damage, weapon: e.cause });
-            this.controllers[e.target]!.onHit(e.source, behind, e.damage, e.tick, this.sim.ruleset);
+            this.controllers[e.target]!.onHit(e.source, behind, e.damage, e.tick, this.sim.ruleset, e.cause);
             this.controllers[e.source]!.onDealt(e.tick);
           }
         }
