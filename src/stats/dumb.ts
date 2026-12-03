@@ -10,7 +10,8 @@
  *             in a fight (no fighter damage dealt or taken for FIGHT_TICKS), and no closer to any such weapon than
  *             PROGRESS_TICKS ago (PROGRESS_M)
  *   burning   on fire with water, slime or coolant it can reach in time (route cost up to WATER_COST), and no closer
- *             to it than BURN_PROGRESS_TICKS ago
+ *             to it than BURN_PROGRESS_TICKS ago (not counted at the water itself, within AT_WATER: a flame lights a
+ *             fighter again at the water's edge, and there is no closer to get)
  *   flamed    hit by a flamethrower in the last FLAME_TICKS, still inside its reach, no farther from the attacker than
  *             FLAME_PROGRESS_TICKS ago, and not hitting anyone back
  *   hop       HOPS or more takeoffs from the ground in HOP_TICKS with the feet in a box under HOP_W by HOP_H
@@ -50,6 +51,7 @@ const PROGRESS_M = 1;
 const FIGHT_TICKS = 60;
 const WATER_COST = 14;
 const BURN_PROGRESS_TICKS = 30;
+const AT_WATER = 1.5;
 const FLAME_TICKS = 45;
 const FLAME_PROGRESS_TICKS = 30;
 const HOPS = 3;
@@ -266,7 +268,8 @@ export class DumbDetector {
         row.burnWater += STEP;
         hist.push({ tick, cost: best });
         while (hist.length && tick - hist[0]!.tick > BURN_PROGRESS_TICKS) hist.shift();
-        if (tick - hist[0]!.tick >= BURN_PROGRESS_TICKS - STEP && hist[0]!.cost - best < 0.5) flags.add("burning");
+        // at the water (AT_WATER) there is no closer to get: lit again there by a flame, it is not "not going"
+        if (tick - hist[0]!.tick >= BURN_PROGRESS_TICKS - STEP && hist[0]!.cost - best < 0.5 && best >= AT_WATER) flags.add("burning");
       } else hist.length = 0;
       if (Math.hypot(v.x, v.y) < STILL_MS && f.stun === 0 && f.pinned === 0) flags.add("hazard");
     } else this.waterCost[i]!.length = 0;
