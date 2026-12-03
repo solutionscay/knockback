@@ -119,4 +119,4 @@ On rooftops and space stations, two glowing pads can link opposite sides of the 
 
 ### Rising water
 
-On Classic beach and forest maps, the tide starts 30 seconds into a round. Every four seconds another half metre of low ground floods, up to three metres at 50 seconds. Water slows fighters, floats them and puts out fire. It can spill over an edge or drain into a pit. Fighters can swim or take higher ground while the zone closes. The plan trigger `flood_rising` becomes active at the first rise and lasts for the round. It takes no fighter or threshold.
+On Classic beach and forest maps, the tide starts 30 seconds into a round. Every four seconds another half metre of low ground floods, up to three metres at 50 seconds. Water slows fighters, floats them and puts out fire. It can spill over an edge or drain into a pit. Fighters can swim or take higher ground, but not for long: once the tide comes in, the zone closes faster and reaches its end 6 seconds after the water peaks. The plan trigger `flood_rising` becomes active at the first rise and lasts for the round. It takes no fighter or threshold.

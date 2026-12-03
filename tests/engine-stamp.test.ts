@@ -4,7 +4,7 @@
  */
 import { beforeAll, describe, expect, test } from "bun:test";
 import { CLASSIC, initPhysics, type Ruleset } from "../src/sim";
-import { engineStamp, referenceHash, referenceRounds, stampOf } from "../src/sim/engine";
+import { duelRounds, engineStamp, finalDuelTicks, referenceHash, referenceHashes, referenceRounds, stampOf } from "../src/sim/engine";
 import { generateLevel } from "../src/sim/levelgen";
 import { ALL_THEMES, THEMES, type Theme } from "../src/sim/themes";
 
@@ -34,7 +34,7 @@ describe("engine stamp on every map", () => {
       hashes[t] = f.finalHash;
     }
     expect(Object.keys(hashes)).toEqual([...ALL_THEMES]);
-    expect(engineStamp()).toBe(stampOf(hashes));
+    expect(engineStamp()).toBe(stampOf(referenceHashes()));
     expect(engineStamp()).toMatch(/^e-[0-9a-f]{8}$/);
   });
 
@@ -54,6 +54,17 @@ describe("engine stamp on every map", () => {
   });
 
   test("the stamp folds every theme's hash: any one moving moves it", () => {
-    for (const t of ALL_THEMES) expect(stampOf({ ...hashes, [t]: "00000000" })).not.toBe(stampOf(hashes));
+    const all = referenceHashes();
+    for (const k of Object.keys(all)) expect(stampOf({ ...all, [k]: "00000000" })).not.toBe(engineStamp());
+  });
+
+  test("every map has a final-duel reference round: its last two fight bare-handed (#213 was missed without one)", () => {
+    // A failure here means a change moved this seed's round off the bare-handed duel: pick the next seed that reaches one.
+    for (const t of ALL_THEMES) {
+      const f = duelRounds()[t];
+      expect(f.level.theme).toBe(t);
+      expect({ theme: t, duel: finalDuelTicks(f) > 0 }).toEqual({ theme: t, duel: true });
+    }
+    expect(Object.keys(referenceHashes())).toHaveLength(ALL_THEMES.length * 2);
   });
 });

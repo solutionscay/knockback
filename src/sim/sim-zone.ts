@@ -63,6 +63,18 @@ function shrinkShare(tick: number, ruleset: Ruleset): number {
   return clamp((tick - ruleset.zone.boundary.holdTicks) / (ruleset.zone.boundary.shrinkEndTicks - ruleset.zone.boundary.holdTicks), 0, 1);
 }
 
+/** On a flood map the tide drives the zone: from the first rise it closes from wherever the regular shrink was then,
+ * reaching its stopping edges `squeezeTicks` after the last rise. Fighters on separate dry spots are herded together
+ * (0: the zone keeps its own schedule). Never slower than the regular shrink. */
+function floodSqueeze(sim: Sim, tick: number): number {
+  const f = sim.ruleset.arena.flood;
+  if (f.squeezeTicks <= 0 || !f.themes.includes(sim.level.theme)) return 0;
+  const peak = f.firstTick + (f.riseRows - 1) * f.intervalTicks;
+  if (tick < f.firstTick) return 0;
+  const atStart = shrinkShare(f.firstTick, sim.ruleset);
+  return atStart + (1 - atStart) * clamp((tick - f.firstTick) / (peak - f.firstTick + f.squeezeTicks), 0, 1);
+}
+
 export class SimZone {
   /** where the regular shrink stops, and where sudden death's stops (set when it starts) */
   private end: [number, number] = [-Infinity, Infinity];
@@ -79,7 +91,7 @@ export class SimZone {
 
   /** The regular zone `tick` into the round: from the start edges to the stopping ones. */
   private regular(sim: Sim, tick: number): [number, number] {
-    const k = shrinkShare(tick, sim.ruleset);
+    const k = Math.max(shrinkShare(tick, sim.ruleset), floodSqueeze(sim, tick));
     const c = sim.level.zoneCenter, h0 = sim.zone.startHalf;
     return [c - h0 + (this.end[0] - (c - h0)) * k, c + h0 + (this.end[1] - (c + h0)) * k];
   }

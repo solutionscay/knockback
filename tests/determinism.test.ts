@@ -64,8 +64,10 @@ const GOLDEN = {
   // Both Classic plans and Close Quarters change. Seed 7 has no current and keeps every match hash.
   // #173 rebased on #172: both Classic plans see the tide and the intake. Close Quarters ends before the
   // tide arrives, so it keeps the #173 hash. Every match hash stays the same.
-  fight: "f1f869f8",
-  fightWithUpdate: "3e183f73",
+  // #173 tuned (slower current, smaller intake) and #172's zone squeeze once the tide comes in: both Classic
+  // forest plans move. Close Quarters and every match hash stay the same.
+  fight: "e450dc3e",
+  fightWithUpdate: "e76febb5",
   closeQuarters: "cf5eb885",
   // house bots play their souls' builds (#80)
   match: ["d2779954", "2c3b9c77", "4b2414d4"],

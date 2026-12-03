@@ -136,6 +136,7 @@ export function validateRuleset(input: unknown): Ruleset {
   const flood = r.arena.flood;
   require(flood.intervalTicks > 0 && Number.isInteger(flood.riseRows) && flood.riseRows > 0 && flood.riseRows <= r.arena.layout.rows, "arena.flood", "use a positive interval and a rise of 1 to the grid height in rows");
   const firstRow = Math.floor((flood.startHeight - r.arena.layout.bottom) / CELL);
+  require(Number.isInteger(flood.squeezeTicks) && flood.squeezeTicks >= 0, "arena.flood.squeezeTicks", "a whole number of ticks, 0 or more");
   require(!flood.themes.length || (firstRow >= 0 && firstRow + flood.riseRows <= r.arena.layout.rows), "arena.flood.startHeight", "all flood rows must fit inside the grid");
   const pad = r.arena.teleport;
   require(pad.halfWidth > 0 && pad.halfWidth <= 2 && pad.contactHeight > 0 && pad.contactHeight <= 0.5, "arena.teleport", "use a positive half width through 2 m and contact height through 0.5 m");
