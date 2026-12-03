@@ -110,6 +110,12 @@ export class Senses {
     return r.cost[surface]! + Math.abs(r.arriveX[surface]! - x);
   }
 
+  /** Standing on something the route graph does not know (a pit's floor, a one-cell ledge): `surface` is stale there. */
+  get offGraph(): boolean {
+    const { sim, me } = this;
+    return me.grounded && (me.surface < 0 || !sim.nav.surfaceAt(sim.pos(me).x, sim.feetY(me)));
+  }
+
   /** The carried weapon when it can still fire (fists otherwise). */
   get weapon(): Weapon {
     const w = this.me.weapons[1];
@@ -193,7 +199,7 @@ export class Senses {
       }
     if (me.outsideZone) add("zone");
     if (me.grounded && sim.liveGround.length && onLiveGround(sim, p.x, sim.feetY(me))) add("ground");
-    if (this.still >= STUCK_TICKS && me.stun === 0 && me.pinned === 0 && (me.surface < 0 || !me.grounded) && !swimmable(bodyLiquid(sim, me))) add("stuck");
+    if (this.still >= STUCK_TICKS && me.stun === 0 && me.pinned === 0 && (this.offGraph || !me.grounded) && !swimmable(bodyLiquid(sim, me))) add("stuck");
     for (const k of [...this.since.keys()]) if (!seen.has(k)) this.since.delete(k);
     return (this.threatsMemo = out);
   }

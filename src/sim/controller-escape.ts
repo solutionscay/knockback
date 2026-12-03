@@ -34,11 +34,6 @@ export const ESCAPE = {
   /** one round of digging, then climb again */
   digTicks: 70,
   giveUpTicks: 1200,
-  /** hopping in place (#88's pattern): this many jumps within hopTicks inside hopBox m: walk (and dig) for breakTicks */
-  hops: 3,
-  hopTicks: 240,
-  hopBox: 1,
-  breakTicks: 120,
   /** what it digs with, the first it holds (fists always): digging punches (#95: every weapon's ammo is precious) */
   digWith: ["fist"] as Weapon[],
   restTicks: 120,
@@ -63,11 +58,6 @@ export class Escape {
   private started = 0;
   private restUntil = -1;
   private exit: Exit | null = null;
-  /** recent jumps (tick, x) and the hop-breaker's end */
-  private jumps: { t: number; x: number }[] = [];
-  private breakUntil = -1;
-  private breakDir: 1 | -1 = 1;
-  breaks = 0;
   private best = Infinity;
   private bestTick = 0;
   private digUntil = -1;
@@ -112,16 +102,17 @@ export class Escape {
   }
 
   /** The nearest open floor the plan does not reach: wide enough, not far above or below the feet. */
-  private findExit(sim: Sim, me: Fighter, plan: ReturnType<NavGraph["plan"]>): Exit | null {
+  private findExit(sim: Sim, me: Fighter, plan: ReturnType<NavGraph["plan"]> | null): Exit | null {
     const p = sim.pos(me);
     const feet = sim.feetY(me);
     let best: Exit | null = null;
     let bestScore = Infinity;
     sim.nav.surfaces.forEach((s, i) => {
-      if (plan.cost[i] !== Infinity || s.x1 - s.x0 < ESCAPE.minFloor || s.liquid) return;
+      if ((plan && plan.cost[i] !== Infinity) || s.x1 - s.x0 < ESCAPE.minFloor || s.liquid) return;
       if (s.y > feet + ESCAPE.lookUp || s.y < feet - ESCAPE.lookDown) return;
       const x = Math.max(s.x0 + 0.6, Math.min(s.x1 - 0.6, p.x));
-      const score = Math.abs(x - p.x) + Math.max(0, s.y - feet) * 2.5;
+      // #218: an exit inside the zone before one outside it
+      const score = Math.abs(x - p.x) + Math.max(0, s.y - feet) * 2.5 + (x < sim.zone.lo || x > sim.zone.hi ? 10 : 0);
       if (score < bestScore) {
         bestScore = score;
         best = { x, y: s.y };
@@ -204,7 +195,7 @@ export class Escape {
   }
 
   /** Swing (or shoot) at the rim up and ahead: a ramp toward the exit. */
-  private dig(sim: Sim, me: Fighter, input: Input, dir: 1 | -1, exit: Exit, feet: number) {
+  dig(sim: Sim, me: Fighter, input: Input, dir: 1 | -1, exit: Exit, feet: number) {
     const w = ESCAPE.digWith.find((x) => x === "fist" || me.weapons.includes(x)) ?? "fist";
     input.weapon = w;
     // up the wall when the exit is above: a staircase, cycling the swing flat (the next step), steep and near straight
@@ -217,68 +208,6 @@ export class Escape {
     input.move = 0;
     input.fire = (sim.weapon(me) === w || w === "fist") && me.swap === 0 && me.cooldown[w] === 0;
     input.dig = w === "fist";
-  }
-
-  /**
-   * Outside the zone, a bot never stands still (#100): the zone zaps it every second and it would land where it
-   * stood (a rifle held steady at a target, a hole behind a wall). With no walk of its own, it walks toward the zone's
-   * middle. On the final input.
-   */
-  intoZone(sim: Sim, me: Fighter, input: Input) {
-    if (input.move !== 0 || !me.alive || !me.outsideZone) return;
-    input.move = sim.zone.center >= sim.pos(me).x ? 1 : -1;
-  }
-
-  /**
-   * The hop-breaker, on the final input: a bot that has hopped `hops` times in hopTicks without moving hopBox m sideways
-   * (a jump turned back by a ceiling, a shot taken mid-air) stops jumping for breakTicks and walks toward its target
-   * (the zone's middle when outside it), digging a wall in front with digWith. True on the tick it trips.
-   */
-  breakHops(sim: Sim, me: Fighter, input: Input, targetX: number | null): boolean {
-    if (!me.alive) return false;
-    const p = sim.pos(me);
-    if (sim.tick < this.breakUntil) {
-      input.jump = false;
-      input.thrust = false;
-      if (input.fire) return false; // a shot it is taking stays
-      // it walks (#69): in the air only the way the steering's landing allows (a walk held over a pit carried the
-      // fighter into it)
-      if (!me.grounded && Math.sign(input.move) !== this.breakDir) return false;
-      input.move = this.breakDir;
-      const g = sim.grid;
-      const ahead = g.cx(p.x + this.breakDir * 0.7);
-      const feet = sim.feetY(me);
-      if (me.grounded && (g.solid(ahead, g.cy(feet + 0.3)) || g.solid(ahead, g.cy(feet + 1.2)))) {
-        this.dig(sim, me, input, this.breakDir, { x: p.x + this.breakDir * 3, y: feet }, feet);
-      }
-      return false;
-    }
-    if (input.jump && me.grounded && me.jumpCd === 0) {
-      this.jumps.push({ t: sim.tick, x: p.x });
-      while (this.jumps.length && sim.tick - this.jumps[0]!.t > ESCAPE.hopTicks) this.jumps.shift();
-      if (this.jumps.length >= ESCAPE.hops) {
-        let x0 = Infinity, x1 = -Infinity;
-        for (const j of this.jumps) {
-          x0 = Math.min(x0, j.x);
-          x1 = Math.max(x1, j.x);
-        }
-        if (x1 - x0 < ESCAPE.hopBox) {
-          const to = me.outsideZone || targetX === null ? sim.zone.center : targetX;
-          this.breakDir = to >= p.x ? 1 : -1;
-          this.breakUntil = sim.tick + ESCAPE.breakTicks;
-          this.jumps = [];
-          this.breaks++;
-          input.jump = false;
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-
-  /** The hop-breaker's walk is not needed (#109: the controller planned around the way the hops were going). */
-  endBreak(sim: Sim) {
-    this.breakUntil = sim.tick;
   }
 
   private stop(sim: Sim, rest: number): false {

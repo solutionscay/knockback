@@ -21,6 +21,7 @@ import type { SimEvent, Strategy } from "./sim-types";
 import { assignIdentities, sanitizeIdentity, type Identity, type IdentityWish } from "./identity";
 import { soulRecord, TEMPERAMENT_MORALE, type Soul } from "./soul";
 import { exampleSouls } from "./souls";
+import { reactionTicks } from "./brain";
 import { houseBrain, VoiceSession, type Brain, type Decision, type DecideContext } from "./voice";
 import type { Entrance } from "./entrance";
 
@@ -272,7 +273,7 @@ export class Match {
     this.fight = new Fight(
       ps,
       decisions.map((d) => d.strategy),
-      { level: this.level, ruleset: this.ruleset, embedRuleset: false, morale: this.morale.map((m) => m.state), noMoraleEffect: this.opts.noMoraleEffect, looks: this.identities },
+      { level: this.level, ruleset: this.ruleset, embedRuleset: false, morale: this.morale.map((m) => m.state), noMoraleEffect: this.opts.noMoraleEffect, looks: this.identities, reaction: this.souls.map((s) => reactionTicks(this.ruleset, s.temperament)) },
       updates,
     );
     this.fight.onEvent = (e) => this.onEvent?.(e);

@@ -20,6 +20,8 @@ import { type Sim } from "./sim";
 import { NO_INPUT, isPickupWeapon, isPrecision, type Fighter, type Input, type Stance, type Strategy, type Weapon } from "./sim-types";
 import { lowOnAmmo } from "./sim-items";
 import { FieldTactics, fightsClose, shieldedFrom } from "./controller-field";
+import { Brain } from "./brain";
+import { BRAIN } from "./controller-tuning";
 import { Senses } from "./senses";
 import { SkillLog } from "./skills";
 
@@ -76,6 +78,19 @@ export class Controller {
   readonly senses = new Senses();
   /** how each skill is going (#218): running, done, or failed with a reason */
   readonly skills = new SkillLog();
+  /** the decision layer (#218): the threat Survive acts on, the pressure, and the thought (need and reason) */
+  readonly brain: Brain;
+  private pressureAt = { tick: -1, p: 0, full: 0 };
+
+  /** times the plan was left for one step (the never-idle ladder's last rung): stats */
+  get unsticks() {
+    return this.brain.unsticks;
+  }
+
+  /** What the fighter is doing now and why, in one line (the viewer's DETAILS layer). */
+  thoughtLine(sim: Sim): string {
+    return this.brain.line(this.stanceNow(sim));
+  }
 
   get goal() {
     return this.navigation.goal;
@@ -104,14 +119,26 @@ export class Controller {
     this.lastDealt = tick;
   }
 
+  private pressureNow(sim: Sim) {
+    if (this.pressureAt.tick !== sim.tick) this.pressureAt = { tick: sim.tick, ...this.brain.pressure(sim, this.stanceNow(sim), this.lastDealt, this.lastTaken) };
+    return this.pressureAt;
+  }
+
   /**
-   * The stance actually played now: the strategy's, except that the last two
-   * fighters and everyone in sudden death close in, and a cover/distance/item
-   * fighter who has been quiet too long goes looking for a fight.
+   * Pressure, 0 to 1 (#218): sudden death, opening pressure, the final duel and a calm spell no longer swap the stance
+   * for "rush". They raise this number over time, and it changes the stance's own values (controller-navigation.ts).
    */
-  /** Sudden death or the final duel, and this fighter hasn't hurt anyone for a while. */
+  pressure(sim: Sim): number {
+    return this.pressureNow(sim).p;
+  }
+
+  /**
+   * The one rule every stance shares: full pressure for a while and still nobody hurt. The fighter closes to its
+   * weapon's range on the target, until its first hit.
+   */
   pressing(sim: Sim): boolean {
-    return (sim.suddenDeath >= 0 || sim.openingPressure || sim.alive().length === 2) && sim.tick - this.lastDealt > sim.ruleset.tactics.patience.pressAfter;
+    const s = this.pressureNow(sim);
+    return s.p >= 1 && s.full >= sim.ruleset.tactics.brain.pressure.pressAfter;
   }
 
   /** Did `src` hit me at or after tick `since`? (hit_me rules) */
@@ -119,14 +146,9 @@ export class Controller {
     return this.hitLog.some((h) => h.src === src && h.tick >= since);
   }
 
-  stanceNow(sim: Sim): Stance {
-    // controller guards first (stalemates), then an active stance rule, then the plan
-    if (sim.suddenDeath >= 0 || sim.openingPressure || sim.alive().length === 2) return "rush";
-    const s = this.rules.stance() ?? this.strategy.stance;
-    const stances = sim.ruleset.tactics.stances;
-    const calm = s === "overwatch" ? stances.overwatch.calmTicks : s === "hold" ? stances.hold.calmTicks : sim.ruleset.tactics.patience.calmTicks;
-    if (s !== "rush" && sim.tick - Math.max(this.lastDealt, this.lastTaken) > calm) return "rush";
-    return s;
+  /** The stance played now (#218): an active stance rule's, else the plan's. Nothing else ever sets it. */
+  stanceNow(_sim?: Sim): Stance {
+    return this.rules.stance() ?? this.strategy.stance;
   }
   /** recent hits taken (for the back-attack reflex) */
   private hitLog: { src: number; tick: number; behind: boolean }[] = [];
@@ -160,12 +182,16 @@ export class Controller {
     if (mode !== "glance") this.navigation.replan(0); // re-plan movement toward the attacker now
   }
 
+  /** `seed`: the fight's (the reaction jitter's stream); `reaction`: ticks before a new threat is noticed (the soul's) */
   constructor(
     readonly fighterId: number,
     readonly aimNoise: number,
+    seed = 0,
+    reaction: number = BRAIN.reaction.base,
   ) {
     this.strategy = { target: "nearest", stance: "rush", weapons: ["shotgun", "rocket", "bat"], line: "" };
     this.escape = new Escape(fighterId);
+    this.brain = new Brain(fighterId, seed, reaction);
   }
 
   setStrategy(s: Strategy, sim: Sim) {
@@ -183,9 +209,9 @@ export class Controller {
     const cur = this.targetId >= 0 ? sim.fighters[this.targetId] : undefined;
     const skip = (o: Fighter) => (this.unreachable.get(o.id) ?? -1) > sim.tick;
     const avoided = this.rules.avoided();
-    // an active target rule wins over the plan (not over the stalemate guards)
+    // an active target rule wins over the plan's target, in sudden death too (#218)
     const tr = this.rules.targetRule();
-    if (tr && tr.kind === "target" && sim.suddenDeath < 0 && !sim.openingPressure) {
+    if (tr && tr.kind === "target") {
       const f = sim.fighters[tr.subject];
       if (f && f.alive && !f.removed && f.id !== me.id && !skip(f)) {
         this.nextRetarget = sim.tick; // back to the plan as soon as the rule stops
@@ -204,18 +230,19 @@ export class Controller {
       const q = sim.pos(o);
       return Math.abs(q.x - p.x) + Math.abs(q.y - p.y);
     };
-    // sudden death: everyone goes for the nearest rival (with two left, that is the duel)
-    const pref = sim.suddenDeath >= 0 || sim.openingPressure ? "nearest" : this.strategy.target;
+    // the plan's target, always (#218); under pressure the distance counts for more
+    const pref = this.strategy.target;
+    const far = 0.8 + sim.ruleset.tactics.brain.pressure.targetNear * this.pressure(sim);
     let score: (o: Fighter) => number;
     switch (pref) {
       case "weakest":
-        score = (o) => o.hp + dist(o) * 0.8;
+        score = (o) => o.hp + dist(o) * far;
         break;
       case "strongest":
-        score = (o) => -o.hp + dist(o) * 0.8;
+        score = (o) => -o.hp + dist(o) * far;
         break;
       case "leader":
-        score = (o) => -o.damageDealt - o.kos * 40 + dist(o) * 0.8;
+        score = (o) => -o.damageDealt - o.kos * 40 + dist(o) * far;
         break;
       case "rocket":
       case "shotgun":
@@ -348,35 +375,97 @@ export class Controller {
 
   private act(sim: Sim): Input {
     const input = this.decide(sim);
-    // ledge safety (#69) on the final input: combat moves come after steering
     const me = sim.fighters[this.fighterId]!;
     if (me.alive && !me.removed && input !== NO_FIRE) {
+      const nav = this.navigation;
+      const brain = this.brain;
+      const tuning = sim.ruleset.tactics.brain;
+      const escaping = this.skills.escape.tick === sim.tick && this.skills.escape.state === "running";
+      const unsticking = sim.tick < brain.unstickUntil && !brain.threat && !escaping;
+      // Survive's walk (#218) outranks what the fight did to the move after steering (a steady shot's stop, a dig)
+      const walk = nav.surviveMove;
+      if (brain.threat && walk && walk.tick === sim.tick && !escaping) {
+        input.move = walk.move;
+        input.jump = input.jump || walk.jump;
+        if (walk.down) input.down = true;
+      } else if (unsticking) this.unstick(sim, me, input);
+      // outside the zone or stuck, and not moving (a hole at the arena's end, a notch under a ledge): work free
+      // toward the middle of the zone: walk, jump, dig what is in the way
+      if (brain.threat && (brain.threat.kind === "zone" || brain.threat.kind === "stuck") && !escaping) this.workFree(sim, me, input);
+      else this.freeAt = null;
       this.field.apply(sim, me, input, this.aimId, this.stanceNow(sim), this.rules.deploysField());
       this.dropIfDone(sim, me, input);
-      this.navigation.guardLiveGround(sim, me, sim.pos(me), input);
-      this.navigation.guardLiquid(sim, me, sim.pos(me), sim.vel(me), input);
-      this.escape.intoZone(sim, me, input);
-      const tf = this.targetId >= 0 ? sim.fighters[this.targetId] : undefined;
-      // hopping in place on the way somewhere (#109): that way is blocked; with a plan around it, no walk-and-dig
-      if (this.escape.breakHops(sim, me, input, tf && tf.alive && !tf.removed ? sim.pos(tf).x : null) && this.navigation.hopsBlocked(sim, me)) this.escape.endBreak(sim);
-      // last of the walks (#69): the zone's walk and the hop-breaker's walk set the move too, and walked fighters off
-      // ledges into the pit
-      this.navigation.guardLedge(sim, me, sim.pos(me), sim.vel(me), input);
+      // the movement limits, on the final input: combat moves come after steering (#69, #72, #94)
+      nav.limitLiveGround(sim, me, sim.pos(me), input);
+      nav.guardLiquid(sim, me, sim.pos(me), sim.vel(me), input);
+      nav.guardLedge(sim, me, sim.pos(me), sim.vel(me), input);
       // no idle gaps (#69): a target we can neither reach nor shoot is left for one we can
       const target = this.targetId >= 0 ? sim.fighters[this.targetId]! : null;
-      if (this.navigation.watchIdle(sim, me, input, target) && target && sim.alive().length > 2 && me.surface >= 0 && target.surface >= 0 &&
+      if (nav.watchIdle(sim, me, input, target) && target && sim.alive().length > 2 && me.surface >= 0 && target.surface >= 0 &&
         this.senses.route!.cost[target.surface] === Infinity) {
         this.unreachable.set(target.id, sim.tick + sim.ruleset.tactics.patience.skipTicks);
         this.nextRetarget = 0;
       }
       // going nowhere (#88): back off and plan around the spot; a target with no route is left for another
-      if (this.navigation.watchNowhere(sim, me, input, target) && target && sim.alive().length > 2 && me.surface >= 0 && target.surface >= 0 &&
+      if (nav.watchNowhere(sim, me, input, target) && target && sim.alive().length > 2 && me.surface >= 0 && target.surface >= 0 &&
         this.senses.route!.cost[target.surface] === Infinity) {
         this.unreachable.set(target.id, sim.tick + sim.ruleset.tactics.patience.skipTicks);
         this.nextRetarget = 0;
       }
+      // the stall watch (#218): the plan produced nothing for a while: one step off it, then the plan with a clean memory
+      const useful = input.fire || sim.tick - this.lastDealt < 60 || me.stun > 0 || me.pinned > 0 || me.scope > 0 || me.railCharge > 0 || escaping || nav.clearingNow || !target || !target.alive;
+      if (brain.watchStall(sim, me, useful, tuning)) {
+        nav.clearMemory(sim);
+        this.unreachable.clear();
+      }
+      // the thought: what it is doing, and why (Survive's was said by the go-to skill)
+      if (brain.threat) {
+        if (brain.thought.tick !== sim.tick || brain.thought.need !== "Survive") brain.think("Survive", brain.threat.kind === "stuck" ? "stuck: working free" : brain.threat.kind, sim.tick);
+      } else if (escaping) brain.think("Survive", `in a pocket: ${this.skills.escape.reason}`, sim.tick);
+      else if (sim.tick < brain.unstickUntil) brain.think("Unstick", `plan stalled ${(tuning.stallTicks / 60).toFixed(1)} s: one step to the middle`, sim.tick);
+      else if (sim.tick - this.lastShot < 30 && this.aimId >= 0 && sim.fighters[this.aimId]?.alive) brain.think("Fight", `${sim.weapon(me)} on ${sim.fighters[this.aimId]!.name}`, sim.tick);
+      else if (nav.goalWhy) brain.think(nav.goalWhy.need, nav.goalWhy.text, sim.tick);
     }
     return input;
+  }
+
+  private freeAt: { x: number; y: number; tick: number } | null = null;
+
+  /** Survive, stuck or outside the zone with no progress for half a second: walk for the middle, jump, dig. */
+  private workFree(sim: Sim, me: Fighter, input: Input) {
+    const p = sim.pos(me);
+    const at = this.freeAt;
+    if (!at || Math.hypot(p.x - at.x, p.y - at.y) > 1) {
+      this.freeAt = { x: p.x, y: p.y, tick: sim.tick };
+      return;
+    }
+    const held = sim.tick - at.tick;
+    if (held < 30 || me.stun > 0 || me.pinned > 0) return;
+    const dir = sim.zone.center >= p.x ? 1 : -1;
+    input.move = dir;
+    // a jump every half second, and between jumps a dig at what is in the way
+    // (wedged in a funnel it is not grounded: the dig still works)
+    if (held % 30 < 2) input.jump = true;
+    else {
+      const g = sim.grid;
+      const feet = sim.feetY(me);
+      const ahead = g.cx(p.x + dir * 0.9);
+      if (g.solid(ahead, g.cy(feet + 0.3)) || g.solid(ahead, g.cy(feet + 1.2))) this.escape.dig(sim, me, input, dir, { x: p.x + dir * 3, y: feet }, feet);
+    }
+  }
+
+  /** The last rung of the never-idle ladder (#218): walk toward the middle of the zone, digging a wall in the way. */
+  private unstick(sim: Sim, me: Fighter, input: Input) {
+    const dir = this.brain.unstickDir;
+    if (input.fire) return; // a shot it is taking stays
+    // on the route graph the go-to skill walks it (a goal nearer the middle); off it, a straight walk
+    if (this.senses.offGraph && (me.grounded || Math.sign(input.move) === dir)) input.move = dir;
+    if (Math.sign(input.move) !== dir) return;
+    const g = sim.grid;
+    const p = sim.pos(me);
+    const feet = sim.feetY(me);
+    const ahead = g.cx(p.x + dir * 0.7);
+    if (me.grounded && (g.solid(ahead, g.cy(feet + 0.3)) || g.solid(ahead, g.cy(feet + 1.2)))) this.escape.dig(sim, me, input, dir, { x: p.x + dir * 3, y: feet }, feet);
   }
 
   /**
@@ -425,6 +514,15 @@ export class Controller {
     const me = sim.fighters[this.fighterId]!;
     if (!me.alive) return NO_FIRE;
     if (this.rules.any) this.rules.evaluate(sim, this, me);
+    // Survive (#218): the threat acted on now, if any (noticed after the reaction delay). In a flame, an armed
+    // fighter whose weapon reaches the attacker hits back instead of leaving, unless its plan says to ignore attackers
+    const threat = this.brain.look(sim, me, this.senses);
+    this.brain.fightBack = -1;
+    if (threat?.kind === "flame" && (this.rules.retaliate() ?? this.strategy.retaliate ?? "turn") !== "ignore") {
+      const a = this.senses.rivals.find((r) => r.fighter.id === threat.by);
+      // (fists count when the attacker is at arm's length)
+      if (a && a.los && (me.weapons[1] !== "fist" ? a.reaches : a.dist < 2)) this.brain.fightBack = a.fighter.id;
+    }
     // an active seek rule for a weapon puts it first in the wish list (so it gets picked up); cut off from the target
     // with nothing that reaches it (#95: one slot), weapons that reach go first
     const seekW = this.rules.any ? this.rules.seeking().filter(isPickupWeapon) : [];
@@ -449,8 +547,14 @@ export class Controller {
         }
       } else this.reflex = null;
     } else if (rf) this.reflex = null;
+    const back = this.brain.fightBack >= 0 ? sim.fighters[this.brain.fightBack] : undefined;
+    if (back && back.alive && !back.removed) {
+      aimTarget = back;
+      target = back;
+      this.targetId = back.id;
+    }
     // overwatch, hold and cover (#38): shoot whoever is in the open when the target is hidden
-    if (target && aimTarget === target && !(rf && sim.tick < rf.until)) {
+    if (target && aimTarget === target && !back && !(rf && sim.tick < rf.until)) {
       const spot = this.spotted(sim, me, target);
       if (spot) aimTarget = spot;
     }
@@ -506,7 +610,7 @@ export class Controller {
       input.move = mp.x >= sim.zone.center ? -1 : 1; // toward the middle of the zone
       input.jump = true;
     }
-    const flying = this.jetpack.steer(sim, me, target, mp, mv, input, this.stanceNow(sim) === "rush", this.rules.use() === "jetpack");
+    const flying = this.jetpack.steer(sim, me, target, mp, mv, input, this.stanceNow(sim) === "rush" || this.pressing(sim), this.rules.use() === "jetpack");
     if (!choice && !me.railCharge && !flying && wall && wallTicks >= sim.ruleset.tactics.wall.attackTicks && !flank && attackWall(sim, me, mp, wall, input)) return input;
 
     const sight = tacticalSight ?? sightTarget(sim, me, aimTarget, mp);
@@ -593,7 +697,7 @@ export class Controller {
       const goal = this.navigation.goal;
       const atGoal = !goal || (goal.surface === me.surface && Math.abs(goal.x - mp.x) < 1);
       this.skills.set("attack", choice.shot ? "running" : "failed", choice.shot ? choice.weapon : los ? "no shot" : "no line", sim.tick);
-      return playCombatChoice(sim, me, input, choice, this.aimNoise, !flying && !flank, stance === "rush" || stance === "flank" ? "move" : atGoal ? "steady" : "transit");
+      return playCombatChoice(sim, me, input, choice, this.aimNoise, !flying && !flank, stance === "rush" || stance === "flank" || this.brain.threat ? "move" : atGoal ? "steady" : "transit");
     }
 
     // Close Quarters retains the original weapon and obstruction handling.

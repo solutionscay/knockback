@@ -36,7 +36,9 @@ describe("bare-handed and standing still (#109)", () => {
     // round now plays differently from 29 s on, and the debris scene is tested on its own in debris-pickups.test.ts)
     const rec = JSON.parse(readFileSync(new URL("./fixtures/lan-round-2056.json", import.meta.url), "utf8")) as MatchRecord;
     const { spells } = play(new Match(rec.seed, { recorded: rec }));
-    expect(spells.filter((s) => s.fighter === 2)).toEqual([]);
+    // #218 (the needs brain): the round plays differently again. Vexly is armed four times and waits once, 2.4 s at
+    // 46.8 s, for the supply drop that then lands on its ledge. No long spell is the contract
+    for (const s of spells.filter((s) => s.fighter === 2)) expect(s.end - s.start).toBeLessThan(180);
   }, 30_000);
 
   test("over 12 rounds: under 4% of alive time bare-handed and still, no spell over 12 s", () => {
