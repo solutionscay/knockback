@@ -18,6 +18,8 @@ import sys
 import numpy as np
 from PIL import Image
 
+from plush_pack import flatten_parts
+
 QUALITY = 88
 BUILD = "balanced"
 
@@ -36,17 +38,16 @@ def main():
     imports, total = [], 0
 
     def layers(names):
-        ims = {}
-        for L in ("tint", "fixed"):
-            im = None
-            for n in names:
+        sheets = []
+        for n in names:
+            sh = {}
+            for L in ("tint", "fixed"):
                 f = os.path.join(src, n, "R", L, "f00.png")
                 if not os.path.exists(f):
                     sys.exit("missing %s (render it: tools/art/render-portrait.sh)" % f)
-                layer = Image.open(f).convert("RGBA")
-                im = layer if im is None else Image.alpha_composite(im, layer)
-            ims[L] = im
-        return ims
+                sh[L] = Image.open(f).convert("RGBA")
+            sheets.append(sh)
+        return flatten_parts(sheets)  # the fist in front of the collar, as in the game (plush_pack.py)
 
     def part(key, ims, fm):
         nonlocal total

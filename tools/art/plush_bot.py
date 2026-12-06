@@ -16,8 +16,8 @@ Parts
 - visor:  dark glossy glass that follows the head, a raised rim (tinted vinyl), an LED dot grid
           (emissive dots; one dot object per expression, so a pose can change the face).
 - suit:   torso with quilted chevron channels (real displaced geometry), quilted hips, quilted
-          ring-channel sleeves and legs, a cream fleece collar, padded mitts (no wrist cuffs, except the glass
-          build's trim rings), a stitched brown belt with a gold buckle, X-stitched brown patches on shoulders and knees, boots.
+          ring-channel sleeves and legs, a cream fleece collar, cuffs in the suit fabric, padded mitts, a stitched
+          brown belt with a gold buckle, X-stitched brown patches on shoulders and knees, boots.
 - marks:  antenna with a glowing ball (default), cat ears, headband. Swap with set_head().
 - builds: balanced, tank (puffier), anchor (vinyl armor, heavy boots), glass (slim, glowing mitts).
           A build changes geometry, so each build is its own build_character() call.
@@ -887,24 +887,22 @@ def build_character(build="balanced", hair=True):
         displace(sleeve, lambda co, n, sh=sh, axis=axis: 0.015 * P["quilt"] * (np.sin(np.pi * (((co - sh) @ axis) * 10 % 1.0)) ** 0.6 - 0.6))
         ch.limb[side + "arm"] = (sh, el, wr)
         part(sleeve, ("limb", "upperarm." + side, "forearm." + side, sh, el, wr), 0.013)
-        # cuff: only the glass build has one (its glowing trim ring, a build cue); the others end the sleeve at the
-        # mitt, so the fleece stays at the neck and the gloves read as plain gloves in the fighter's color
-        if P.get("trim"):
-            cc = sh + axis * (L_ * 0.82)
-            u = np.cross(axis, (0, 1, 0))
-            u /= np.linalg.norm(u)
-            w = np.cross(axis, u)
-            cp, cn = [], []
-            rc = 0.115 * lr + 0.012
-            for i in range(64):
-                a = 2 * math.pi * i / 64
-                dd = u * math.cos(a) + w * math.sin(a)
-                cp.append(tuple(cc + dd * rc))
-                cn.append(tuple(dd))
-            cv, cf = sweep(cp, cn, circle(0.05 * lr ** 0.5, 16, rb=0.042))
-            cuff = mesh_obj("Cuff." + side, cv, cf, M["trim"])
-            displace(cuff, lambda co, n, cc=cc, u=u, w=w: 0.007 * np.sin(np.arctan2(*(((co - cc) @ np.stack([u, w], 1)).T[::-1])) * 9))
-            part(cuff, ("bone", "forearm." + side), 0.02)
+        # cuff: suit fabric (tinted with the fighter), so the fleece stays at the neck; glass has its glowing trim
+        cc = sh + axis * (L_ * 0.82)
+        u = np.cross(axis, (0, 1, 0))
+        u /= np.linalg.norm(u)
+        w = np.cross(axis, u)
+        cp, cn = [], []
+        rc = 0.115 * lr + 0.012
+        for i in range(64):
+            a = 2 * math.pi * i / 64
+            dd = u * math.cos(a) + w * math.sin(a)
+            cp.append(tuple(cc + dd * rc))
+            cn.append(tuple(dd))
+        cv, cf = sweep(cp, cn, circle(0.05 * lr ** 0.5, 16, rb=0.042))
+        cuff = mesh_obj("Cuff." + side, cv, cf, M["trim"] if P.get("trim") else M["suit"])
+        displace(cuff, lambda co, n, cc=cc: 0.007 * np.sin(np.arctan2(*(((co - cc) @ np.stack([u, w], 1)).T[::-1])) * 9))
+        part(cuff, ("bone", "forearm." + side), 0.02)
         # mitt: a padded blob with a thumb (metaballs), hanging below the wrist
         ms = P["mitt"]
         mc = wr + np.array([sx * 0.04, -0.02, -0.17 * ms])
