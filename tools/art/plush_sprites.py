@@ -76,7 +76,7 @@ def sheets_for(build):
             out["%s-bootl-%s" % (build, l)] = (l, idx, "boot")  # one boot each (the other parts as a holdout)
             out["%s-bootr-%s" % (build, l)] = (l, idx, "boot")
     for w, idx in WEAPON_LOOPS:
-        out["%s-sleeve-%s" % (build, w)] = (w, idx, "sleeve")  # the near arm's sleeve and cuff in the weapon's loop
+        out["%s-sleeve-%s" % (build, w)] = (w, idx, "sleeve")  # the near arm's sleeve (and glass's cuff) in the weapon's loop
     return out
 
 
