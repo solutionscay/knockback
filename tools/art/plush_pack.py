@@ -40,6 +40,23 @@ QUALITY = 90
 LAYERS = (("R", "tint"), ("R", "fixed"), ("L", "tint"), ("L", "fixed"))
 
 
+def flatten_parts(sheets):
+    """Flatten several sheets' frames (back to front, each a {"tint": RGBA, "fixed": RGBA} pair) into one tint and
+    one fixed layer. A portrait draws the tint layer, then the fixed layer on top of it, so a fixed part of a sheet
+    further back (the body's collar fleece) would cover a tinted part of a sheet in front of it (the fist raised in
+    front of the neck). So each sheet's tint alpha erases the fixed pixels of the sheets behind it."""
+    out = {"tint": None, "fixed": None}
+    for sh in sheets:
+        cover = np.asarray(sh["tint"].getchannel("A"), np.float32) / 255
+        if out["fixed"] is not None:
+            a = np.asarray(out["fixed"]).astype(np.float32)
+            a[..., 3] *= 1 - cover
+            out["fixed"] = Image.fromarray(np.round(a).astype(np.uint8), "RGBA")
+        for L in ("tint", "fixed"):
+            out[L] = sh[L] if out[L] is None else Image.alpha_composite(out[L], sh[L])
+    return out
+
+
 def ident(name):
     parts = name.replace("_", "-").split("-")
     return parts[0] + "".join(p.capitalize() for p in parts[1:]) + "Url"
@@ -159,17 +176,9 @@ def write_portraits(src, meta, dest, build="balanced"):
     import io
 
     def layers(names, k=0):
-        out = {}
-        for L in ("tint", "fixed"):
-            im = None
-            for n in names:
-                f = os.path.join(src, n, "R", L, "f%02d.png" % k)
-                if not os.path.exists(f):
-                    continue
-                layer = Image.open(f).convert("RGBA")
-                im = layer if im is None else Image.alpha_composite(im, layer)
-            out[L] = im
-        return out
+        sheets = [{L: Image.open(os.path.join(src, n, "R", L, "f%02d.png" % k)).convert("RGBA") for L in ("tint", "fixed")}
+                  for n in names if os.path.exists(os.path.join(src, n, "R", "tint", "f%02d.png" % k))]
+        return flatten_parts(sheets)
 
     def part(ims, fm):
         a = np.max([np.asarray(ims[L].getchannel("A")) for L in ims], axis=0)
